@@ -30,7 +30,16 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: chmod +x gradlew && ./gradlew assembleRelease
       - name: Rename APK
-        run: mv app/build/outputs/apk/release/app-release.apk app-latest.apk
+        run: |
+          echo "=== APKs found ==="
+          find app/build/outputs/apk -type f -name "*.apk" | sort
+          APK=$(find app/build/outputs/apk -type f -name "*.apk" ! -name "*unsigned*" ! -name "*debug*" | sort | head -n 1)
+          if [ -z "$APK" ]; then
+            echo "ERROR: No signed release APK found."
+            exit 1
+          fi
+          echo "Selected APK: $APK"
+          mv "$APK" app-latest.apk
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
