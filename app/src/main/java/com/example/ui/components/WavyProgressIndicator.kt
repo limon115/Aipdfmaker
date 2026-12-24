@@ -67,35 +67,37 @@ fun WavyLinearProgressIndicator(
         val amplitudePx = waveAmplitude.toPx()
         val periodPx = wavePeriod.toPx().coerceAtLeast(10f)
 
+        val halfStroke = strokeWidthPx / 2f
+        val startX = halfStroke
+        val endX = (width - halfStroke).coerceAtLeast(startX)
+        val usableWidth = endX - startX
+
         // Draw background track
         drawLine(
             color = trackColor,
-            start = Offset(0f, centerY),
-            end = Offset(width, centerY),
+            start = Offset(startX, centerY),
+            end = Offset(endX, centerY),
             strokeWidth = strokeWidthPx,
             cap = StrokeCap.Round
         )
 
         // Draw animated wavy progress active line
-        if (currentProgress > 0.005f) {
-            val progressWidth = width * currentProgress
+        if (currentProgress > 0.005f && usableWidth > 0f) {
+            val progressEndX = startX + usableWidth * currentProgress
             val wavePath = Path()
             val stepPx = 3f
 
-            var x = 0f
             val startY = centerY + amplitudePx * sin(2 * PI * (0f / periodPx) - phase).toFloat()
-            wavePath.moveTo(0f, startY)
+            wavePath.moveTo(startX, startY)
 
-            while (x <= progressWidth) {
-                val y = centerY + amplitudePx * sin(2 * PI * (x / periodPx) - phase).toFloat()
+            var x = startX + stepPx
+            while (x < progressEndX) {
+                val y = centerY + amplitudePx * sin(2 * PI * ((x - startX) / periodPx) - phase).toFloat()
                 wavePath.lineTo(x, y)
                 x += stepPx
             }
-
-            if (x < progressWidth + stepPx) {
-                val endY = centerY + amplitudePx * sin(2 * PI * (progressWidth / periodPx) - phase).toFloat()
-                wavePath.lineTo(progressWidth, endY)
-            }
+            val endY = centerY + amplitudePx * sin(2 * PI * ((progressEndX - startX) / periodPx) - phase).toFloat()
+            wavePath.lineTo(progressEndX, endY)
 
             drawPath(
                 path = wavePath,
@@ -169,27 +171,33 @@ fun WavyLinearProgressIndicator(
         val amplitudePx = waveAmplitude.toPx()
         val periodPx = wavePeriod.toPx().coerceAtLeast(10f)
 
+        val halfStroke = strokeWidthPx / 2f
+        val startX = halfStroke
+        val endX = (width - halfStroke).coerceAtLeast(startX)
+
         // Subtle track
         drawLine(
             color = trackColor,
-            start = Offset(0f, centerY),
-            end = Offset(width, centerY),
+            start = Offset(startX, centerY),
+            end = Offset(endX, centerY),
             strokeWidth = strokeWidthPx,
             cap = StrokeCap.Round
         )
 
-        // Continuous wavy line across the whole bar
+        // Continuous wavy line inset by halfStroke so round caps don't clip
         val wavePath = Path()
         val stepPx = 3f
-        var x = 0f
         val startY = centerY + amplitudePx * sin(2 * PI * (0f / periodPx) - phase).toFloat()
-        wavePath.moveTo(0f, startY)
+        wavePath.moveTo(startX, startY)
 
-        while (x <= width) {
-            val y = centerY + amplitudePx * sin(2 * PI * (x / periodPx) - phase).toFloat()
+        var x = startX + stepPx
+        while (x < endX) {
+            val y = centerY + amplitudePx * sin(2 * PI * ((x - startX) / periodPx) - phase).toFloat()
             wavePath.lineTo(x, y)
             x += stepPx
         }
+        val endY = centerY + amplitudePx * sin(2 * PI * ((endX - startX) / periodPx) - phase).toFloat()
+        wavePath.lineTo(endX, endY)
 
         drawPath(
             path = wavePath,

@@ -432,8 +432,16 @@ fun HomeScreenContent(
                     }
                 }
 
-                // Show skeleton loaders on initial load (before first data arrives)
-                val showSkeleton = projects.isEmpty() && tabFiltered.isEmpty() && searchQuery.isBlank()
+                // Show skeleton briefly on initial load, never indefinitely when empty
+                var isInitialLoading by remember { mutableStateOf(projects.isEmpty()) }
+                LaunchedEffect(projects) {
+                    if (projects.isNotEmpty()) isInitialLoading = false
+                }
+                LaunchedEffect(Unit) {
+                    kotlinx.coroutines.delay(400L)
+                    isInitialLoading = false
+                }
+                val showSkeleton = isInitialLoading && projects.isEmpty() && searchQuery.isBlank()
 
                 if (showSkeleton) {
                     LazyColumn(
