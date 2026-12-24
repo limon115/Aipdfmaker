@@ -30,15 +30,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: chmod +x gradlew && ./gradlew assembleRelease
       - name: Rename APK
-        run: mv app/build/outputs/apk/release/app-release-unsigned.apk app-latest.apk
-      - name: Sign APK
-        uses: r0adkll/sign-android-release@v1
-        with:
-          releaseDirectory: app/build/outputs/apk/release
-          signingKeyBase64: ${{ secrets.KEYSTORE_BASE64 }}
-          alias: ${{ secrets.KEY_ALIAS }}
-          keyStorePassword: ${{ secrets.STORE_PASSWORD }}
-          keyPassword: ${{ secrets.KEY_PASSWORD }}
+        run: mv app/build/outputs/apk/release/app-release.apk app-latest.apk
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
