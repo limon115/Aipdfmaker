@@ -33,12 +33,15 @@ jobs:
         run: |
           echo "=== APKs found ==="
           find app/build/outputs/apk -type f -name "*.apk" | sort
-          APK=$(find app/build/outputs/apk -type f -name "*.apk" ! -name "*unsigned*" ! -name "*debug*" | sort | head -n 1)
+          APK="app/build/outputs/apk/release/app-arm64-v8a-release.apk"
+          if [ ! -f "$APK" ]; then
+            APK=$(find app/build/outputs/apk -type f -name "*.apk" ! -name "*unsigned*" ! -name "*debug*" | sort | head -n 1)
+          fi
           if [ -z "$APK" ]; then
             echo "ERROR: No signed release APK found."
             exit 1
           fi
-          echo "Selected APK: $APK"
+          echo "Moving $APK -> app-latest.apk"
           mv "$APK" app-latest.apk
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
