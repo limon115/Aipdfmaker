@@ -5,6 +5,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -62,50 +63,74 @@ fun AiPromptsConfigScreen(
     var saveFeedbackMessage by remember { mutableStateOf<String?>(null) }
 
     val savedNotePrompt = settings?.promptNoteGeneration ?: DefaultPrompts.DEFAULT_NOTE_GENERATION_PROMPT
+    val savedHscNotePrompt = settings?.promptNoteGenerationHsc ?: DefaultPrompts.DEFAULT_NOTE_GENERATION_HSC_PROMPT
     val savedMathPrompt = settings?.promptMathSolver ?: DefaultPrompts.DEFAULT_MATH_SOLVER_PROMPT
     val savedChatPrompt = settings?.promptLatexChat ?: DefaultPrompts.DEFAULT_LATEX_CHAT_PROMPT
+    val savedBlueprintPrompt = settings?.promptBlueprint ?: DefaultPrompts.DEFAULT_BLUEPRINT_PROMPT
+    val savedDebuggerPrompt = settings?.promptLatexDebugger ?: DefaultPrompts.DEFAULT_LATEX_DEBUGGER_PROMPT
 
     var notePromptText by remember(savedNotePrompt) { mutableStateOf(savedNotePrompt) }
+    var hscNotePromptText by remember(savedHscNotePrompt) { mutableStateOf(savedHscNotePrompt) }
     var mathPromptText by remember(savedMathPrompt) { mutableStateOf(savedMathPrompt) }
     var chatPromptText by remember(savedChatPrompt) { mutableStateOf(savedChatPrompt) }
+    var blueprintPromptText by remember(savedBlueprintPrompt) { mutableStateOf(savedBlueprintPrompt) }
+    var debuggerPromptText by remember(savedDebuggerPrompt) { mutableStateOf(savedDebuggerPrompt) }
 
     val currentText = when (selectedTab) {
         0 -> notePromptText
-        1 -> mathPromptText
-        else -> chatPromptText
+        1 -> hscNotePromptText
+        2 -> mathPromptText
+        3 -> chatPromptText
+        4 -> blueprintPromptText
+        else -> debuggerPromptText
     }
 
     val currentTitle = when (selectedTab) {
-        0 -> "Note Generator Prompt"
-        1 -> "Math Solver Prompt"
-        else -> "LaTeX AI Assistant Prompt"
+        0 -> "Note Generator (University)"
+        1 -> "Note Generator (HSC)"
+        2 -> "Math Solver Prompt"
+        3 -> "LaTeX AI Assistant Prompt"
+        4 -> "Blueprint Architect Prompt"
+        else -> "LaTeX Debugger Prompt"
     }
 
     val currentSubtitle = when (selectedTab) {
-        0 -> "System instructions and LaTeX pedagogical formatting rules sent to AI #2 for generating topic notes."
-        1 -> "Prompt sent to the AI Math Tutor when solving problems and compiling step-by-step PDF solutions."
-        else -> "System prompt powering the DocMorph LaTeX & PDF AI Expert Assistant interactive chat."
+        0 -> "System instructions and LaTeX rules sent to AI #2 for University-level topic notes."
+        1 -> "System instructions and NCTB rules sent to AI #2 when HSC note style is selected."
+        2 -> "Prompt sent to the AI Math Tutor when solving problems and compiling step-by-step PDF solutions."
+        3 -> "System prompt powering the DocMorph LaTeX & PDF AI Expert Assistant interactive chat."
+        4 -> "System prompt instructing AI #1 how to extract the JSON syllabus blueprint from source text."
+        else -> "System prompt instructing AI #3 to generate a Python patch script for broken LaTeX files."
     }
 
     val currentPlaceholders = when (selectedTab) {
         0 -> listOf("${'$'}topicTitle" to "The name of the current topic/chapter to write notes for")
-        1 -> listOf("${'$'}problemText" to "The user-entered mathematical problem or equation")
-        else -> listOf(
+        1 -> listOf("${'$'}topicTitle" to "The name of the current HSC topic/chapter to write notes for")
+        2 -> listOf("${'$'}problemText" to "The user-entered mathematical problem or equation")
+        3 -> listOf(
             "${'$'}historyContext" to "Recent conversation history context snippet",
             "${'$'}userPrompt" to "The current user message or request"
         )
+        4 -> emptyList()
+        else -> emptyList()
     }
 
     val currentAccentColor = when (selectedTab) {
         0 -> Color(0xFF6366F1) // Indigo
-        1 -> Color(0xFF10B981) // Emerald
-        else -> Color(0xFF8B5CF6) // Purple
+        1 -> Color(0xFF0EA5E9) // Sky
+        2 -> Color(0xFF10B981) // Emerald
+        3 -> Color(0xFF8B5CF6) // Purple
+        4 -> Color(0xFFF59E0B) // Amber
+        else -> Color(0xFFEF4444) // Red
     }
 
     val currentIcon: ImageVector = when (selectedTab) {
         0 -> Icons.Default.Description
-        1 -> Icons.Default.Functions
-        else -> Icons.Default.Terminal
+        1 -> Icons.Default.EditNote
+        2 -> Icons.Default.Functions
+        3 -> Icons.Default.Terminal
+        4 -> Icons.Default.AutoAwesome
+        else -> Icons.Default.CheckCircle
     }
 
     GlassBackground(
@@ -197,53 +222,38 @@ fun AiPromptsConfigScreen(
                     }
                 }
 
-                // Prompt Category Selector Tabs
-                SingleChoiceSegmentedButtonRow(
-                    modifier = Modifier.fillMaxWidth()
+                // Prompt Category Selector Tabs (6 editable prompts)
+                val tabScrollState = rememberScrollState()
+                val tabItems = listOf(
+                    Triple(0, "Notes (Uni)", Icons.Default.Description),
+                    Triple(1, "Notes (HSC)", Icons.Default.EditNote),
+                    Triple(2, "Math", Icons.Default.Functions),
+                    Triple(3, "Chat", Icons.Default.Terminal),
+                    Triple(4, "Blueprint", Icons.Default.AutoAwesome),
+                    Triple(5, "Debugger", Icons.Default.CheckCircle)
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(tabScrollState),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    SegmentedButton(
-                        selected = selectedTab == 0,
-                        onClick = { selectedTab = 0 },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 3),
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Default.Description,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    ) {
-                        Text("Notes", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    }
-
-                    SegmentedButton(
-                        selected = selectedTab == 1,
-                        onClick = { selectedTab = 1 },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 3),
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Default.Functions,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    ) {
-                        Text("Math", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    }
-
-                    SegmentedButton(
-                        selected = selectedTab == 2,
-                        onClick = { selectedTab = 2 },
-                        shape = SegmentedButtonDefaults.itemShape(index = 2, count = 3),
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Default.Terminal,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    ) {
-                        Text("Chat", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    tabItems.forEach { (index, label, icon) ->
+                        FilterChip(
+                            selected = selectedTab == index,
+                            onClick = { selectedTab = index },
+                            label = {
+                                Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        )
                     }
                 }
 
@@ -378,8 +388,11 @@ fun AiPromptsConfigScreen(
                             onValueChange = { updated ->
                                 when (selectedTab) {
                                     0 -> notePromptText = updated
-                                    1 -> mathPromptText = updated
-                                    else -> chatPromptText = updated
+                                    1 -> hscNotePromptText = updated
+                                    2 -> mathPromptText = updated
+                                    3 -> chatPromptText = updated
+                                    4 -> blueprintPromptText = updated
+                                    else -> debuggerPromptText = updated
                                 }
                             },
                             modifier = Modifier
@@ -417,17 +430,32 @@ fun AiPromptsConfigScreen(
                                         0 -> {
                                             notePromptText = DefaultPrompts.DEFAULT_NOTE_GENERATION_PROMPT
                                             viewModel.updatePromptNoteGeneration(DefaultPrompts.DEFAULT_NOTE_GENERATION_PROMPT)
-                                            saveFeedbackMessage = "Reset Note Generator prompt to factory default"
+                                            saveFeedbackMessage = "Reset University Note prompt to factory default"
                                         }
                                         1 -> {
+                                            hscNotePromptText = DefaultPrompts.DEFAULT_NOTE_GENERATION_HSC_PROMPT
+                                            viewModel.updatePromptNoteGenerationHsc(DefaultPrompts.DEFAULT_NOTE_GENERATION_HSC_PROMPT)
+                                            saveFeedbackMessage = "Reset HSC Note prompt to factory default"
+                                        }
+                                        2 -> {
                                             mathPromptText = DefaultPrompts.DEFAULT_MATH_SOLVER_PROMPT
                                             viewModel.updatePromptMathSolver(DefaultPrompts.DEFAULT_MATH_SOLVER_PROMPT)
                                             saveFeedbackMessage = "Reset Math Solver prompt to factory default"
                                         }
-                                        else -> {
+                                        3 -> {
                                             chatPromptText = DefaultPrompts.DEFAULT_LATEX_CHAT_PROMPT
                                             viewModel.updatePromptLatexChat(DefaultPrompts.DEFAULT_LATEX_CHAT_PROMPT)
                                             saveFeedbackMessage = "Reset LaTeX Assistant prompt to factory default"
+                                        }
+                                        4 -> {
+                                            blueprintPromptText = DefaultPrompts.DEFAULT_BLUEPRINT_PROMPT
+                                            viewModel.updatePromptBlueprint(DefaultPrompts.DEFAULT_BLUEPRINT_PROMPT)
+                                            saveFeedbackMessage = "Reset Blueprint prompt to factory default"
+                                        }
+                                        else -> {
+                                            debuggerPromptText = DefaultPrompts.DEFAULT_LATEX_DEBUGGER_PROMPT
+                                            viewModel.updatePromptLatexDebugger(DefaultPrompts.DEFAULT_LATEX_DEBUGGER_PROMPT)
+                                            saveFeedbackMessage = "Reset LaTeX Debugger prompt to factory default"
                                         }
                                     }
                                     Toast.makeText(context, "Prompt restored to default", Toast.LENGTH_SHORT).show()
@@ -449,15 +477,27 @@ fun AiPromptsConfigScreen(
                                     when (selectedTab) {
                                         0 -> {
                                             viewModel.updatePromptNoteGeneration(notePromptText)
-                                            saveFeedbackMessage = "Note Generator prompt saved successfully"
+                                            saveFeedbackMessage = "University Note prompt saved successfully"
                                         }
                                         1 -> {
+                                            viewModel.updatePromptNoteGenerationHsc(hscNotePromptText)
+                                            saveFeedbackMessage = "HSC Note prompt saved successfully"
+                                        }
+                                        2 -> {
                                             viewModel.updatePromptMathSolver(mathPromptText)
                                             saveFeedbackMessage = "Math Solver prompt saved successfully"
                                         }
-                                        else -> {
+                                        3 -> {
                                             viewModel.updatePromptLatexChat(chatPromptText)
                                             saveFeedbackMessage = "LaTeX Assistant prompt saved successfully"
+                                        }
+                                        4 -> {
+                                            viewModel.updatePromptBlueprint(blueprintPromptText)
+                                            saveFeedbackMessage = "Blueprint prompt saved successfully"
+                                        }
+                                        else -> {
+                                            viewModel.updatePromptLatexDebugger(debuggerPromptText)
+                                            saveFeedbackMessage = "LaTeX Debugger prompt saved successfully"
                                         }
                                     }
                                     Toast.makeText(context, "Saved prompt changes", Toast.LENGTH_SHORT).show()
@@ -510,7 +550,7 @@ fun AiPromptsConfigScreen(
                         }
 
                         Text(
-                            text = "When Note Generation, AI Math Solver, or LaTeX Chat executes, the system dynamically injects your configured prompt from this screen. The XeLaTeX compilation engine will receive and compile the resulting output strictly according to the rules in your active template.",
+                            text = "When Note Generation (University or HSC), Math Solver, LaTeX Chat, Blueprint Builder, or LaTeX Debugger executes, the system dynamically injects your configured prompt from this screen. The XeLaTeX compilation engine will receive and compile the resulting output strictly according to the rules in your active template.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -537,15 +577,18 @@ fun AiPromptsConfigScreen(
                 Text("Reset All Prompts to Default?")
             },
             text = {
-                Text("This will restore the Note Generator, Math Solver, and LaTeX AI Assistant prompts to their factory default templates. Any custom modifications will be replaced.")
+                Text("This will restore all 6 prompts (University Notes, HSC Notes, Math Solver, LaTeX Assistant, Blueprint Architect, and LaTeX Debugger) to their factory default templates. Any custom modifications will be replaced.")
             },
             confirmButton = {
                 TextButton(
                     onClick = {
                         viewModel.resetPromptsToDefault()
                         notePromptText = DefaultPrompts.DEFAULT_NOTE_GENERATION_PROMPT
+                        hscNotePromptText = DefaultPrompts.DEFAULT_NOTE_GENERATION_HSC_PROMPT
                         mathPromptText = DefaultPrompts.DEFAULT_MATH_SOLVER_PROMPT
                         chatPromptText = DefaultPrompts.DEFAULT_LATEX_CHAT_PROMPT
+                        blueprintPromptText = DefaultPrompts.DEFAULT_BLUEPRINT_PROMPT
+                        debuggerPromptText = DefaultPrompts.DEFAULT_LATEX_DEBUGGER_PROMPT
                         showResetDialog = false
                         saveFeedbackMessage = "All prompts have been reset to factory defaults"
                         Toast.makeText(context, "All prompts reset to default", Toast.LENGTH_SHORT).show()

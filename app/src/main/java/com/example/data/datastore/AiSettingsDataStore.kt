@@ -53,6 +53,9 @@ class AiSettingsDataStore(private val context: Context) {
         val PROMPT_NOTE_GENERATION = stringPreferencesKey("prompt_note_generation")
         val PROMPT_MATH_SOLVER = stringPreferencesKey("prompt_math_solver")
         val PROMPT_LATEX_CHAT = stringPreferencesKey("prompt_latex_chat")
+        val PROMPT_NOTE_GENERATION_HSC = stringPreferencesKey("prompt_note_generation_hsc")
+        val PROMPT_BLUEPRINT = stringPreferencesKey("prompt_blueprint")
+        val PROMPT_LATEX_DEBUGGER = stringPreferencesKey("prompt_latex_debugger")
     }
 
     val aiSettingsFlow: Flow<AiSettings> = context.dataStore.data
@@ -90,7 +93,10 @@ class AiSettingsDataStore(private val context: Context) {
                 preReleaseUpdates = preferences[PRE_RELEASE_UPDATES] ?: false,
                 promptNoteGeneration = preferences[PROMPT_NOTE_GENERATION]?.ifBlank { null } ?: com.example.domain.models.DefaultPrompts.DEFAULT_NOTE_GENERATION_PROMPT,
                 promptMathSolver = preferences[PROMPT_MATH_SOLVER]?.ifBlank { null } ?: com.example.domain.models.DefaultPrompts.DEFAULT_MATH_SOLVER_PROMPT,
-                promptLatexChat = preferences[PROMPT_LATEX_CHAT]?.ifBlank { null } ?: com.example.domain.models.DefaultPrompts.DEFAULT_LATEX_CHAT_PROMPT
+                promptLatexChat = preferences[PROMPT_LATEX_CHAT]?.ifBlank { null } ?: com.example.domain.models.DefaultPrompts.DEFAULT_LATEX_CHAT_PROMPT,
+                promptNoteGenerationHsc = preferences[PROMPT_NOTE_GENERATION_HSC]?.ifBlank { null } ?: com.example.domain.models.DefaultPrompts.DEFAULT_NOTE_GENERATION_HSC_PROMPT,
+                promptBlueprint = preferences[PROMPT_BLUEPRINT]?.ifBlank { null } ?: com.example.domain.models.DefaultPrompts.DEFAULT_BLUEPRINT_PROMPT,
+                promptLatexDebugger = preferences[PROMPT_LATEX_DEBUGGER]?.ifBlank { null } ?: com.example.domain.models.DefaultPrompts.DEFAULT_LATEX_DEBUGGER_PROMPT
             )
         }
 
@@ -202,11 +208,26 @@ class AiSettingsDataStore(private val context: Context) {
         context.dataStore.edit { it[PROMPT_LATEX_CHAT] = prompt }
     }
 
+    suspend fun updatePromptNoteGenerationHsc(prompt: String) {
+        context.dataStore.edit { it[PROMPT_NOTE_GENERATION_HSC] = prompt }
+    }
+
+    suspend fun updatePromptBlueprint(prompt: String) {
+        context.dataStore.edit { it[PROMPT_BLUEPRINT] = prompt }
+    }
+
+    suspend fun updatePromptLatexDebugger(prompt: String) {
+        context.dataStore.edit { it[PROMPT_LATEX_DEBUGGER] = prompt }
+    }
+
     suspend fun resetPromptsToDefault() {
         context.dataStore.edit {
             it.remove(PROMPT_NOTE_GENERATION)
+            it.remove(PROMPT_NOTE_GENERATION_HSC)
             it.remove(PROMPT_MATH_SOLVER)
             it.remove(PROMPT_LATEX_CHAT)
+            it.remove(PROMPT_BLUEPRINT)
+            it.remove(PROMPT_LATEX_DEBUGGER)
         }
     }
 }
@@ -244,7 +265,10 @@ data class AiSettings(
     val preReleaseUpdates: Boolean = false,
     val promptNoteGeneration: String = com.example.domain.models.DefaultPrompts.DEFAULT_NOTE_GENERATION_PROMPT,
     val promptMathSolver: String = com.example.domain.models.DefaultPrompts.DEFAULT_MATH_SOLVER_PROMPT,
-    val promptLatexChat: String = com.example.domain.models.DefaultPrompts.DEFAULT_LATEX_CHAT_PROMPT
+    val promptLatexChat: String = com.example.domain.models.DefaultPrompts.DEFAULT_LATEX_CHAT_PROMPT,
+    val promptNoteGenerationHsc: String = com.example.domain.models.DefaultPrompts.DEFAULT_NOTE_GENERATION_HSC_PROMPT,
+    val promptBlueprint: String = com.example.domain.models.DefaultPrompts.DEFAULT_BLUEPRINT_PROMPT,
+    val promptLatexDebugger: String = com.example.domain.models.DefaultPrompts.DEFAULT_LATEX_DEBUGGER_PROMPT
 ) {
     fun resolveCandidates(
         primarySlot: Int = 1,

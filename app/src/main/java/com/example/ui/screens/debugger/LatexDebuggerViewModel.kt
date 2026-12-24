@@ -99,7 +99,8 @@ class LatexDebuggerViewModel(application: Application) : AndroidViewModel(applic
                         )
                         val result = networkClient.debugLatex(
                             latexCode = _state.value.latexCode,
-                            logContent = _state.value.logContent
+                            logContent = _state.value.logContent,
+                            customSystemPrompt = settings.promptLatexDebugger
                         )
                         if (result.isNotBlank()) {
                             debuggedLatex = result

@@ -64,7 +64,7 @@ class BlueprintWorker(
                             featureName = "Knowledge Blueprint"
                         )
                         val blueprintService = BlueprintService(aiClient)
-                        val result = blueprintService.generateBlueprint(extractedText)
+                        val result = blueprintService.generateBlueprint(extractedText, settings.promptBlueprint)
 
                         if (result.isSuccess && result.getOrNull() != null) {
                             summary = result.getOrNull()

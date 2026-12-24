@@ -105,6 +105,18 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { dataStore.updatePromptLatexChat(prompt) }
     }
 
+    fun updatePromptNoteGenerationHsc(prompt: String) {
+        viewModelScope.launch { dataStore.updatePromptNoteGenerationHsc(prompt) }
+    }
+
+    fun updatePromptBlueprint(prompt: String) {
+        viewModelScope.launch { dataStore.updatePromptBlueprint(prompt) }
+    }
+
+    fun updatePromptLatexDebugger(prompt: String) {
+        viewModelScope.launch { dataStore.updatePromptLatexDebugger(prompt) }
+    }
+
     fun resetPromptsToDefault() {
         viewModelScope.launch { dataStore.resetPromptsToDefault() }
     }

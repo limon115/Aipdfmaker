@@ -230,28 +230,11 @@ class AiNetworkClient(private val provider: String, private val apiKey: String, 
         })
     }
 
-    private val systemPrompt = """
-        You are an elite educational architect designing a master textbook syllabus. Read the provided text and extract a deeply structured Blueprint.
-        
-        RULES:
-        1. Break the content into highly granular sub-topics that require rigorous explanation.
-        2. Prescribe a high number of formulas, rigorous proofs, and visual diagrams (especially TikZ graphs or circuitikz) where relevant.
-        3. You MUST return ONLY a raw JSON object matching this structure exactly: { "courseName": "String", "chapterName": "String", "topics": [ { "title": "String", "durationMinutes": Int } ], "formulaCount": Int, "definitionCount": Int, "exampleCount": Int, "diagramCount": Int, "examTipCount": Int }. Do not include markdown code blocks like ```json.
-    """.trimIndent()
-
     
-    suspend fun debugLatex(latexCode: String, logContent: String): String {
+    suspend fun debugLatex(latexCode: String, logContent: String, customSystemPrompt: String? = null): String {
         val effectiveLog = logContent.ifBlank { "No log provided. Perform syntax check and fix unclosed environments, broken syntax, or missing packages." }
-
-        val systemPrompt = """You are an automated Python script generator for patching LaTeX files.
-The Python script MUST read the file path from `sys.argv[1]`, fix the LaTeX errors via string replacement or regex, and overwrite the target file.
-
-CRITICAL RULES:
-1. You MUST respond with ONLY valid Python 3 code inside a ```python markdown code block.
-2. The python script MUST start with `import sys`.
-3. Read target file path using `target_file = sys.argv[1]`.
-4. Do NOT output conversational text, explanations, or JSON outside the code block.
-""".trimIndent()
+        val debugSystemPrompt = customSystemPrompt?.ifBlank { null }
+            ?: com.example.domain.models.DefaultPrompts.DEFAULT_LATEX_DEBUGGER_PROMPT
 
         val userPrompt = """LaTeX Code:
 $latexCode
@@ -261,7 +244,7 @@ $effectiveLog""".trimIndent()
 
         val rawResponse = generateContent(
             prompt = userPrompt, 
-            customSystemPrompt = systemPrompt, 
+            customSystemPrompt = debugSystemPrompt, 
             mimeType = "text/plain",
             maxTokens = 8192
         )
@@ -277,10 +260,16 @@ $effectiveLog""".trimIndent()
         }
     }
 
-    suspend fun generateBlueprint(extractedText: String): String {
+    suspend fun generateBlueprint(extractedText: String, customSystemPrompt: String? = null): String {
         val cleanKey = apiKey.replace(" ", "").trim()
         requireKey(cleanKey)
-        return if (isGemini) generateWithGemini(extractedText, cleanKey) else generateWithOpenAiCompatible(extractedText, cleanKey)
+        val blueprintSystemPrompt = customSystemPrompt?.ifBlank { null }
+            ?: com.example.domain.models.DefaultPrompts.DEFAULT_BLUEPRINT_PROMPT
+        return if (isGemini) {
+            generateWithGemini(extractedText, cleanKey, blueprintSystemPrompt)
+        } else {
+            generateWithOpenAiCompatible(extractedText, cleanKey, blueprintSystemPrompt)
+        }
     }
 
     suspend fun generateContent(prompt: String, customSystemPrompt: String? = null, mimeType: String? = null, useDocumentSchema: Boolean = false, maxTokens: Int? = null): String {
@@ -324,12 +313,12 @@ $effectiveLog""".trimIndent()
         }
     }
 
-    private suspend fun generateWithGemini(extractedText: String, cleanKey: String): String {
-        return sendGeminiRequest(cleanKey, extractedText, systemPrompt, "application/json", null)
+    private suspend fun generateWithGemini(extractedText: String, cleanKey: String, sysPrompt: String): String {
+        return sendGeminiRequest(cleanKey, extractedText, sysPrompt, "application/json", null)
     }
 
-    private suspend fun generateWithOpenAiCompatible(extractedText: String, cleanKey: String): String {
-        val messages = listOf(OpenAiMessage("system", systemPrompt), OpenAiMessage("user", extractedText))
+    private suspend fun generateWithOpenAiCompatible(extractedText: String, cleanKey: String, sysPrompt: String): String {
+        val messages = listOf(OpenAiMessage("system", sysPrompt), OpenAiMessage("user", extractedText))
         return sendKtorRequest(getOpenAiBaseUrl(), cleanKey, model, messages, temperature, isJson = true)
     }
 

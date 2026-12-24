@@ -8,10 +8,10 @@ import kotlinx.serialization.json.Json
 class BlueprintService(
     private val aiClient: AiNetworkClient? = null
 ) {
-    suspend fun generateBlueprint(extractedText: String): Result<BlueprintSummary> {
+    suspend fun generateBlueprint(extractedText: String, customSystemPrompt: String? = null): Result<BlueprintSummary> {
         val client = aiClient ?: return Result.success(generateFallbackBlueprint(extractedText))
         return try {
-            val rawJson = client.generateBlueprint(extractedText)
+            val rawJson = client.generateBlueprint(extractedText, customSystemPrompt)
             
             // Clean up the JSON in case the model ignored instructions and wrapped it in markdown
             val cleanedJson = rawJson.trim()
