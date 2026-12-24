@@ -126,7 +126,7 @@ fun AppUpdatesScreen(
                             }
                             Column {
                                 Text("Check for Updates on Launch", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                Text("Quietly query repository for newer build artifacts", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("Quietly check GitHub Releases for newer APKs", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                         Switch(
@@ -159,7 +159,7 @@ fun AppUpdatesScreen(
                             }
                             Column {
                                 Text("Include Pre-Release Builds", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                Text("Receive preview branch builds and experimental features", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("Include nightly and pre-release APK builds from GitHub Releases", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                         Switch(
@@ -212,7 +212,7 @@ fun AppUpdatesScreen(
                     }
 
                     Text(
-                        text = "Builds are compiled directly by GitHub Actions on each push. The app compares build version codes and downloads APK artifacts securely over TLS.",
+                        text = "Updates are downloaded directly from GitHub Releases as signed APKs over TLS, verified on-device, and installed via the Android package installer.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         lineHeight = 18.sp
