@@ -159,6 +159,17 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             }
         }
     }
+    fun discoverModels(
+        provider: AiProvider,
+        apiKey: String,
+        onResult: (Result<List<com.example.domain.services.ai.DiscoveredModel>>) -> Unit
+    ) {
+        viewModelScope.launch {
+            val res = com.example.domain.services.ai.ModelDiscoveryService.fetchModels(provider, apiKey)
+            onResult(res)
+        }
+    }
+
     fun testConnection(
         provider: String,
         model: String,
