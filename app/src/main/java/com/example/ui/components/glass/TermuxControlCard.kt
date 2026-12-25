@@ -1,6 +1,5 @@
 package com.example.ui.components.glass
 
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -10,14 +9,16 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,13 +33,12 @@ fun TermuxControlCard(modifier: Modifier = Modifier) {
 
     // Whitelisted commands only - prevents command injection
     val allowedCommands = listOf(
-        "python server3.py" to "Start LaTeX Server",
-        "pkill -f server3.py" to "Stop LaTeX Server",
-        "python -m pip install --upgrade requests" to "Update Dependencies"
+        Triple("python server3.py", "Start LaTeX Server", Icons.Default.PlayArrow),
+        Triple("pkill -f server3.py", "Stop LaTeX Server", Icons.Default.Stop),
+        Triple("python -m pip install --upgrade requests", "Update Dependencies", Icons.Default.Sync)
     )
 
     val executeCommand: (String) -> Unit = executeCommand@{ cmd ->
-        // Security: validate command against whitelist
         if (!allowedCommands.any { it.first == cmd }) {
             Toast.makeText(context, "Command not allowed", Toast.LENGTH_SHORT).show()
             return@executeCommand
@@ -104,7 +104,7 @@ fun TermuxControlCard(modifier: Modifier = Modifier) {
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(32.dp)
                 )
-                Spacer(modifier = Modifier.width(20.dp))
+                Spacer(modifier = Modifier.width(16.dp))
                 Text(
                     text = "Termux Bridge",
                     style = MaterialTheme.typography.titleLarge,
@@ -113,23 +113,31 @@ fun TermuxControlCard(modifier: Modifier = Modifier) {
                 )
             }
 
-            allowedCommands.forEach { (command, label) ->
+            allowedCommands.forEach { (command, label, icon) ->
                 GlassButton(
                     onClick = { requestAndExecute(command) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !isExecuting
                 ) {
-                    Icon(
-                        Icons.Default.PlayArrow,
-                        contentDescription = "Run $label",
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = label,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 16.sp
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = label,
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 16.sp
+                        )
+                    }
                 }
             }
         }
