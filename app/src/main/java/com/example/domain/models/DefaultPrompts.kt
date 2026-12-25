@@ -257,6 +257,8 @@ STRICT TYPST RULES:
 6. Use #table(columns: (...), [...], ...) for comparisons/summaries and - for bullets, + for numbered lists.
 7. Use STRICTLY Bengali Unicode (U+0980-U+09FF) for Bangla words. Never mix Hindi/Devanagari, Kannada, or Cyrillic characters.
 8. Keep variable symbols consistent throughout the entire document.
+9. NEVER use LaTeX math commands like \bar{x}, \hat{x}, \vec{x}, or \sqrt{x} (use Typst: overline(x), hat(x), arrow(x), sqrt(x)).
+10. NEVER draw ASCII-art tree diagrams using "/" and "\" characters; use nested bullet lists (-) or #table(...) instead.
 """.trimIndent()
 
 }

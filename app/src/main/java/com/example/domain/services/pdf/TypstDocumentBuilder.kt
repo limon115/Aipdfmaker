@@ -32,7 +32,58 @@ object TypstDocumentBuilder {
             .replace("```", "")
             .trim()
 
-        return text
+        // Fix common LaTeX commands leaked into Typst math/text
+        val latexFixes = listOf(
+            Regex("""\\bar\(([^()\n}]+)\}""") to "overline($1)",
+            Regex("""\\bar\{([^}\n]+)\}""") to "overline($1)",
+            Regex("""\\hat\(([^()\n}]+)\}""") to "hat($1)",
+            Regex("""\\hat\{([^}\n]+)\}""") to "hat($1)",
+            Regex("""\\vec\(([^()\n}]+)\}""") to "arrow($1)",
+            Regex("""\\vec\{([^}\n]+)\}""") to "arrow($1)",
+            Regex("""\\sqrt\(([^()\n}]+)\}""") to "sqrt($1)",
+            Regex("""\\sqrt\{([^}\n]+)\}""") to "sqrt($1)",
+            Regex("""\\text\{([^}\n]+)\}""") to "\"$1\"",
+            Regex("""\\frac\{([^}\n]+)\}\{([^}\n]+)\}""") to "($1) / ($2)"
+        )
+        for ((pattern, replacement) in latexFixes) {
+            text = text.replace(pattern, replacement)
+        }
+        text = text
+            .replace("\\times", "times")
+            .replace("\\cdot", "dot.c")
+            .replace("\\pm", "plus.minus")
+            .replace("\\neq", "!=")
+            .replace("\\leq", "<=")
+            .replace("\\geq", ">=")
+            .replace("\\approx", "approx")
+            .replace("\\infty", "oo")
+            .replace("\\Omega", "Omega")
+            .replace("\\omega", "omega")
+            .replace("\\sigma", "sigma")
+            .replace("\\mu", "mu")
+            .replace("\\Delta", "Delta")
+            .replace("\\pi", "pi")
+            .replace("\\theta", "theta")
+
+        // Wrap pure ASCII-art branch lines (e.g., "/" and "\") in raw text blocks
+        val asciiBranchRegex = Regex("""^[\s/\\|_\-+^v]+$""")
+        val rawLines = text.lines()
+        val rebuilt = mutableListOf<String>()
+        var inAscii = false
+        for (line in rawLines) {
+            val isAsciiTree = (line.contains("/") && line.contains("\\")) && asciiBranchRegex.matches(line)
+            if (isAsciiTree && !inAscii) {
+                rebuilt.add("```text")
+                inAscii = true
+            } else if (!isAsciiTree && inAscii) {
+                rebuilt.add("```")
+                inAscii = false
+            }
+            rebuilt.add(line)
+        }
+        if (inAscii) rebuilt.add("```")
+
+        return rebuilt.joinToString("\n")
     }
 
     fun buildDocument(projectName: String, bodyContent: String): String {

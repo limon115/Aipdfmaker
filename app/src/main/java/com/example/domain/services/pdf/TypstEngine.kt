@@ -131,20 +131,43 @@ object TypstEngine {
     private fun formatError(stderr: String, sourceFile: File): String {
         val trimmed = stderr.trim()
         if (trimmed.isEmpty()) return "Unknown Typst error (empty stderr)."
-        val lineMatch = Regex(""":(\d+):(\d+):""").find(trimmed)
-        if (lineMatch != null && sourceFile.exists()) {
-            val lineNum = lineMatch.groupValues[1].toIntOrNull() ?: return trimmed.take(600)
-            val lines = runCatching { sourceFile.readLines(Charsets.UTF_8) }.getOrDefault(emptyList())
-            if (lineNum in 1..lines.size) {
-                val from = (lineNum - 2).coerceAtLeast(1)
-                val to = (lineNum + 2).coerceAtMost(lines.size)
-                val snippet = (from..to).joinToString("\n") { n ->
-                    val mark = if (n == lineNum) ">>" else "  "
-                    "$mark $n | ${lines[n - 1]}"
-                }
-                return "$trimmed\n\n$snippet".take(1000)
-            }
+
+        // Save full raw stderr for offline inspection
+        runCatching {
+            val logDir = File(sourceFile.parentFile, "logs").apply { mkdirs() }
+            File(logDir, "last_typst_error.log").writeText(trimmed, Charsets.UTF_8)
         }
-        return trimmed.take(800)
+
+        val lines = if (sourceFile.exists()) {
+            runCatching { sourceFile.readLines(Charsets.UTF_8) }.getOrDefault(emptyList())
+        } else {
+            emptyList()
+        }
+
+        // Parse structured errors: "error: <msg>" followed by location ":line:col"
+        val errRegex = Regex("""(?m)^error:\s*(.+)$\s*┌─\s*[^\n]+?:(\d+):(\d+)""")
+        val matches = errRegex.findAll(trimmed).toList()
+
+        if (matches.isEmpty()) {
+            return trimmed.lineSequence().take(8).joinToString("\n").take(600)
+        }
+
+        val shown = matches.take(5)
+        return buildString {
+            append("Typst failed with ${matches.size} error${if (matches.size > 1) "s" else ""}:\n")
+            shown.forEachIndexed { idx, m ->
+                val msg = m.groupValues[1].trim()
+                val lineNum = m.groupValues[2].toIntOrNull()
+                val colNum = m.groupValues[3]
+                append("${idx + 1}. [line ${lineNum ?: "?"}:$colNum] $msg")
+                if (lineNum != null && lineNum in 1..lines.size) {
+                    append("\n   >> ${lines[lineNum - 1].trim().take(120)}")
+                }
+                append("\n")
+            }
+            if (matches.size > shown.size) {
+                append("...and ${matches.size - shown.size} more (saved to logs/last_typst_error.log)")
+            }
+        }.trim()
     }
 }
