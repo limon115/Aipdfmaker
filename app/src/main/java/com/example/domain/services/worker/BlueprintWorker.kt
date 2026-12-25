@@ -28,6 +28,17 @@ class BlueprintWorker(
         }
 
         try {
+            // Fast path: reuse persistent cached blueprint if already generated
+            val cacheDirPersistent = java.io.File(context.filesDir, "blueprints").apply { mkdirs() }
+            val persistentFile = java.io.File(cacheDirPersistent, "blueprint_${projectId}.json")
+            if (persistentFile.exists() && persistentFile.length() > 20L) {
+                com.example.utils.AppLogger.i("BlueprintWorker", "Reusing cached blueprint for project $projectId")
+                val outputData = Data.Builder()
+                    .putString("blueprint_file", persistentFile.name)
+                    .build()
+                return Result.success(outputData)
+            }
+
             // Fetch project from DB
             val projectDao = AppDatabase.getDatabase(context).projectDao()
             val project = projectDao.getProjectById(projectId)
@@ -93,9 +104,9 @@ class BlueprintWorker(
                 val jsonFormat = Json { ignoreUnknownKeys = true; encodeDefaults = true }
                 val summaryJson = jsonFormat.encodeToString(summary)
                 
-                // Save JSON to file to avoid 10KB WorkManager crash
-                val tempFile = java.io.File(context.cacheDir, "blueprint_${projectId}.json")
-                tempFile.writeText(summaryJson)
+                // Save JSON persistently in filesDir/blueprints (survives cache cleanup & Note Gen retries)
+                val tempFile = java.io.File(cacheDirPersistent, "blueprint_${projectId}.json")
+                tempFile.writeText(summaryJson, Charsets.UTF_8)
 
                 val outputData = Data.Builder()
                     .putString("blueprint_file", tempFile.name)

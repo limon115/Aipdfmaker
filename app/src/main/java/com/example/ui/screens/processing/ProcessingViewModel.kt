@@ -64,6 +64,28 @@ class ProcessingViewModel : ViewModel() {
         processingJob = viewModelScope.launch(Dispatchers.IO) {
             com.example.utils.AppLogger.i("ProcessingVM", "Starting processing for project $projectId")
 
+            // Fast path: jump straight to Note Generation if a cached blueprint exists
+            val cachedBlueprint = java.io.File(context.filesDir, "blueprints/blueprint_${projectId}.json")
+            if (cachedBlueprint.exists() && cachedBlueprint.length() > 20L) {
+                try {
+                    val summary = jsonFormat.decodeFromString<BlueprintSummary>(cachedBlueprint.readText(Charsets.UTF_8))
+                    com.example.utils.AppLogger.i("ProcessingVM", "Loaded cached blueprint for project $projectId — skipping AI call")
+                    updateStepState(0, StepState.COMPLETED, 50)
+                    updateStepState(1, StepState.COMPLETED, 100)
+                    _state.update {
+                        it.copy(
+                            blueprintSummary = summary,
+                            workState = WorkInfo.State.SUCCEEDED,
+                            isFinished = true
+                        )
+                    }
+                    return@launch
+                } catch (e: Exception) {
+                    Timber.w(e, "Cached blueprint corrupt, regenerating")
+                    cachedBlueprint.delete()
+                }
+            }
+
             // Step 1: OCR Processing
             updateStepState(0, StepState.IN_PROGRESS, 25)
             delay(1500)
@@ -102,9 +124,9 @@ class ProcessingViewModel : ViewModel() {
                                     val fileName = workInfo.outputData.getString("blueprint_file")
                                     if (!fileName.isNullOrEmpty()) {
                                         try {
-                                            val tempFile = java.io.File(context.cacheDir, fileName)
-                                            val summaryJson = tempFile.readText()
-                                            tempFile.delete() // Clean up!
+                                            val persistentFile = java.io.File(context.filesDir, "blueprints/$fileName")
+                                            val tempFile = if (persistentFile.exists()) persistentFile else java.io.File(context.cacheDir, fileName)
+                                            val summaryJson = tempFile.readText(Charsets.UTF_8)
                                             
                                             val summary = jsonFormat.decodeFromString<BlueprintSummary>(summaryJson)
                                             _state.update { it.copy(blueprintSummary = summary) }
