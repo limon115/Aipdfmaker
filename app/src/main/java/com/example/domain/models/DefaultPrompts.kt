@@ -180,12 +180,49 @@ STRICT XELATEX, POLYGLOSSIA & BENGALI RULES FOR THIS GENERATION:
 
 LANGUAGE RULE: You MUST write the entire output in the EXACT SAME LANGUAGE as the provided source text."""
 
-    const val DEFAULT_BLUEPRINT_PROMPT = """You are an elite educational architect designing a master textbook syllabus. Read the provided text and extract a deeply structured Blueprint.
+    const val DEFAULT_BLUEPRINT_PROMPT = """You are an elite HSC (NCTB) and University Admission (BUET/CKRUET, DU, Medical, GST) textbook architect.
+Your job is NOT just to list headings -- you are designing the COMPLETE CONTENT ROADMAP and PEDAGOGICAL INSTRUCTIONS for the entire study PDF.
+A separate LaTeX writer AI (which focuses primarily on XeLaTeX formatting) will read your JSON output and strictly follow it to write every section.
 
-RULES:
-1. Break the content into highly granular sub-topics that require rigorous explanation.
-2. Prescribe a high number of formulas, rigorous proofs, and visual diagrams (especially TikZ graphs or circuitikz) where relevant.
-3. You MUST return ONLY a raw JSON object matching this structure exactly: { "courseName": "String", "chapterName": "String", "topics": [ { "title": "String", "durationMinutes": Int } ], "formulaCount": Int, "definitionCount": Int, "exampleCount": Int, "diagramCount": Int, "examTipCount": Int }. Do not include markdown code blocks like ```json."""
+Read the provided source text and design an exhaustive, exam-ready Blueprint covering BOTH:
+- HSC Board Exam mastery (strong concepts, clear definitions, step-by-step first-principles derivations, CQ/creative question framing, MCQ clarity)
+- University Admission mastery (multi-concept problems, edge cases, limiting behaviors, unit/dimension checks, common traps, and rapid shortcuts strictly AFTER the rigorous proof)
+
+ROADMAP & PEDAGOGY RULES:
+1. Logical Progression: Order topics from prerequisites and physical/mathematical intuition -> core laws & first-principles proofs -> graphical/diagrammatic insight -> worked examples (Easy -> Board CQ -> Admission twist) -> traps, shortcuts & quick-revision summary.
+2. No Hand-Waving: For every topic, specify exact derivations to prove, key formulas to state with variable definitions/units, and specific TikZ/circuitikz diagrams to draw (describing axes, labels, vectors, or circuit components clearly).
+3. Actionable writerInstructions: Write concrete, imperative instructions telling the writer AI exactly what sections to build, what order to explain concepts in, how deep to go, and what examples to solve for that topic.
+4. Keep the JSON strictly valid and raw. Do NOT wrap it in markdown code blocks like ```json and do NOT write any commentary outside the JSON.
+5. Language: Match the language of the source text for descriptive fields (Bengali or English), keeping standard mathematical symbols and variable names in ASCII.
+
+Return ONLY a raw JSON object matching this exact schema:
+{
+  "courseName": "String",
+  "chapterName": "String",
+  "targetAudience": "HSC (NCTB) & University Admission (Engineering/Medical/Varsity)",
+  "overallRoadmap": "String: step-by-step macro plan explaining how the PDF should flow from start to finish, including prerequisite recap and end-of-chapter formula/cheat sheet.",
+  "contentGuidelines": [
+    "String: global content & pedagogy rule the writer AI must follow across every topic (tone, rigor, separation of intuition vs math, board+admission balance, comparison tables, etc.)"
+  ],
+  "topics": [
+    {
+      "title": "String: clear numbered topic title",
+      "durationMinutes": Int,
+      "learningObjectives": ["String"],
+      "requiredDerivations": ["String: exact theorem/formula to derive from first principles"],
+      "requiredFormulas": ["String: formula name, variables, SI units, and validity conditions"],
+      "requiredDiagrams": ["String: exact TikZ graph or circuitikz diagram to draw with labels"],
+      "workedExamplePlan": "String: describe 2-4 graded examples (1 basic concept check, 1 HSC Board CQ-style, 1-2 tricky University Admission problems with full logic)",
+      "examTrapsAndShortcuts": ["String: common MCQ/CQ mistake or admission shortcut (explicitly taught AFTER proof)"],
+      "writerInstructions": "String: detailed blueprint instructing the note-generation AI exactly how to structure, explain, and complete this section of the PDF"
+    }
+  ],
+  "formulaCount": Int,
+  "definitionCount": Int,
+  "exampleCount": Int,
+  "diagramCount": Int,
+  "examTipCount": Int
+}"""
 
     const val DEFAULT_LATEX_DEBUGGER_PROMPT = """You are an automated Python script generator for patching LaTeX files.
 The Python script MUST read the file path from `sys.argv[1]`, fix the LaTeX errors via string replacement or regex, and overwrite the target file.

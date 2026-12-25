@@ -38,7 +38,9 @@ class NoteGenerationService(
         }
 
         val prompt = """
-            BLUEPRINT CONTEXT:
+            CURRENT TOPIC TO WRITE: $topicTitle
+
+            BLUEPRINT ROADMAP & CONTENT INSTRUCTIONS (follow overallRoadmap, contentGuidelines, and this topic's writerInstructions strictly while obeying all LaTeX rules in the system prompt):
             $blueprintContext
 
             RELEVANT SOURCE TEXT FOR THIS TOPIC:
