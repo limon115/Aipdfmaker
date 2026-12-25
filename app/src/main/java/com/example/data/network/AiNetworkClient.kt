@@ -46,56 +46,60 @@ class AiNetworkClient(private val provider: String, private val apiKey: String, 
     private val jsonFormat = Json { ignoreUnknownKeys = true }
     companion object {
         private val requestMutex = Mutex()
-        private val requestTimestamps = mutableListOf<Long>()
+        private val providerTimestamps = mutableMapOf<String, MutableList<Long>>()
+        private val providerCooldownUntil = mutableMapOf<String, Long>()
         private val tokenUsageHistory = mutableListOf<Pair<Long, Int>>()
-        private const val MAX_REQUESTS_PER_MINUTE = 14
         private const val MAX_TOKENS_PER_MINUTE = 800_000
         private const val ONE_MINUTE_MS = 60_000L
-        
-        suspend fun enforceRateLimit(estimatedTokens: Int = 1000) {
+
+        private fun limitsFor(providerKey: String): Pair<Int, Long> {
+            val key = providerKey.lowercase()
+            return when {
+                key.contains("ollama") || key.contains("lm_studio") || key.contains("lm studio") -> 120 to 0L
+                key.contains("groq") || key.contains("cerebras") || key.contains("openai") ||
+                    key.contains("anthropic") || key.contains("claude") || key.contains("deepseek") -> 30 to 500L
+                else -> 12 to 2500L
+            }
+        }
+
+        suspend fun enforceRateLimit(estimatedTokens: Int = 1000, providerKey: String = "default") {
+            val pKey = providerKey.lowercase()
+            val (maxRpm, minGapMs) = limitsFor(pKey)
             var delayMs = 0L
+
             requestMutex.withLock {
                 val now = System.currentTimeMillis()
-                requestTimestamps.removeAll { now - it > ONE_MINUTE_MS }
+                val timestamps = providerTimestamps.getOrPut(pKey) { mutableListOf() }
+                timestamps.removeAll { now - it > ONE_MINUTE_MS }
                 tokenUsageHistory.removeAll { now - it.first > ONE_MINUTE_MS }
 
+                val cooldownWait = ((providerCooldownUntil[pKey] ?: 0L) - now).coerceAtLeast(0L)
                 val currentTokens = tokenUsageHistory.sumOf { it.second }
-                
-                var tokensToWait = 0L
-                if (currentTokens + estimatedTokens > MAX_TOKENS_PER_MINUTE) {
-                    val oldestToken = tokenUsageHistory.firstOrNull()
-                    if (oldestToken != null) {
-                        tokensToWait = ONE_MINUTE_MS - (now - oldestToken.first) + 100
-                    }
-                }
+                val tokensToWait = if (currentTokens + estimatedTokens > MAX_TOKENS_PER_MINUTE) {
+                    tokenUsageHistory.firstOrNull()?.let { ONE_MINUTE_MS - (now - it.first) + 100 } ?: 0L
+                } else 0L
 
-                var requestsToWait = 0L
-                if (requestTimestamps.size >= MAX_REQUESTS_PER_MINUTE) {
-                    val oldest = requestTimestamps.firstOrNull()
-                    if (oldest != null) {
-                        requestsToWait = ONE_MINUTE_MS - (now - oldest) + 100
-                    }
-                }
+                val requestsToWait = if (timestamps.size >= maxRpm) {
+                    timestamps.firstOrNull()?.let { ONE_MINUTE_MS - (now - it) + 100 } ?: 0L
+                } else 0L
 
-                val timeSinceLast = now - (requestTimestamps.lastOrNull() ?: 0L)
-                var bufferWait = 0L
-                if (timeSinceLast < 4000L && requestTimestamps.isNotEmpty()) {
-                    bufferWait = 4000L - timeSinceLast
-                }
+                val timeSinceLast = now - (timestamps.lastOrNull() ?: 0L)
+                val bufferWait = if (minGapMs > 0L && timestamps.isNotEmpty() && timeSinceLast < minGapMs) {
+                    minGapMs - timeSinceLast
+                } else 0L
 
-                delayMs = maxOf(tokensToWait, requestsToWait, bufferWait)
+                delayMs = maxOf(cooldownWait, tokensToWait, requestsToWait, bufferWait)
 
                 if (delayMs <= 0L) {
                     val finalNow = System.currentTimeMillis()
-                    requestTimestamps.add(finalNow)
+                    timestamps.add(finalNow)
                     tokenUsageHistory.add(Pair(finalNow, estimatedTokens))
                 }
             }
 
-            // FIX 2: Call delay OUTSIDE the Mutex lock so we don't freeze other workers!
             if (delayMs > 0L) {
                 kotlinx.coroutines.delay(delayMs)
-                enforceRateLimit(estimatedTokens)
+                enforceRateLimit(estimatedTokens, providerKey)
             }
         }
     }
@@ -103,19 +107,20 @@ class AiNetworkClient(private val provider: String, private val apiKey: String, 
     private val ktorClient = HttpClient(Android) {
         expectSuccess = true
         install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true; isLenient = true }) }
-        install(HttpTimeout) { requestTimeoutMillis = 300_000; connectTimeoutMillis = 30_000; socketTimeoutMillis = 300_000 }
+        install(HttpTimeout) { requestTimeoutMillis = 90_000; connectTimeoutMillis = 15_000; socketTimeoutMillis = 90_000 }
         install(HttpRequestRetry) {
-            maxRetries = 5
+            maxRetries = 2
             retryIf { request, response ->
                 if (response.status.value == 429) {
                     com.example.domain.services.ai.AiUsageTracker.trackRateLimitError()
+                    providerCooldownUntil[provider.lowercase()] = System.currentTimeMillis() + 15_000L
                 }
                 response.status.value == 429 || response.status.value >= 500
             }
-            retryOnException(maxRetries = 5, retryOnTimeout = true)
+            retryOnException(maxRetries = 2, retryOnTimeout = false)
             delayMillis { retry ->
                 // Calculate exponential backoff with jitter (10s, 20s, 40s, 80s...)
-                val baseDelay = (10000L * Math.pow(2.0, (retry - 1).toDouble())).toLong()
+                val baseDelay = (2000L * Math.pow(2.0, (retry - 1).toDouble())).toLong()
                 val jitter = (Math.random() * 2000).toLong() // 0-2s jitter
                 
                 // If the server provides a Retry-After header, respect it
@@ -333,7 +338,7 @@ $effectiveLog""".trimIndent()
 
     private suspend fun sendGeminiRequest(cleanKey: String, prompt: String, sysPrompt: String? = null, mimeType: String? = null, schema: JsonObject? = null, maxTokens: Int? = null): String {
         val estimatedTokens = (prompt.length + (sysPrompt?.length ?: 0)) / 4
-        enforceRateLimit(estimatedTokens)
+        enforceRateLimit(estimatedTokens, provider)
         com.example.domain.services.ai.AiUsageTracker.trackRequest(featureName, estimatedTokens)
 
         val rawCandidateModels = listOf(
@@ -380,6 +385,7 @@ $effectiveLog""".trimIndent()
 
                     if (statusCode == 429 || statusCode == 408) {
                         com.example.domain.services.ai.AiUsageTracker.trackRateLimitError()
+                    providerCooldownUntil[provider.lowercase()] = System.currentTimeMillis() + 15_000L
                         if (attempt < 3) {
                             kotlinx.coroutines.delay(2000L * attempt * attempt)
                             continue
@@ -407,7 +413,7 @@ $effectiveLog""".trimIndent()
 
     private suspend fun sendKtorRequest(baseUrl: String, cleanKey: String, reqModel: String, messages: List<OpenAiMessage>, temp: Float, maxTokens: Int? = null, isJson: Boolean = false): String {
         val estimatedTokens = messages.sumOf { (it.content ?: "").length } / 4
-        enforceRateLimit(estimatedTokens)
+        enforceRateLimit(estimatedTokens, provider)
         com.example.domain.services.ai.AiUsageTracker.trackRequest(featureName, estimatedTokens)
         val requestPayload = OpenAiRequest(reqModel, messages, temp, maxTokens)
         

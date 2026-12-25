@@ -39,59 +39,7 @@ class ExportEngine(private val context: Context) {
                 val safeName = com.example.utils.FileUtils.getSafeFileName(projectName, "Project")
                 val baseDir = com.example.utils.FileUtils.getExportDirectory(context, "aipdfs/$safeName")
 
-                val fullLatex = """
-                    \documentclass{article}
-
-                    % TEXTBOOK UPGRADE: Essential Packages
-                    \usepackage{amsmath}
-                    \usepackage{amsfonts}
-                    \usepackage{amssymb}
-                    \usepackage{fontspec}
-                    \usepackage{polyglossia}
-                    \setmainlanguage{bengali}
-                    \setotherlanguage{english}
-                    \usepackage{geometry}
-                    \geometry{a4paper, margin=1in}
-                    \usepackage{xcolor}
-                    \usepackage{tikz}
-                    \usepackage{pgfplots}
-                    \pgfplotsset{compat=1.18}
-                    \usepackage{circuitikz}
-                    \usepackage[version=4]{mhchem}
-                    \usepackage{chemfig}
-                    \usepackage{booktabs}
-                    \usepackage{tcolorbox}
-                    \newenvironment{rectbox}{\begin{tcolorbox}}{\end{tcolorbox}}
-                    \usepackage{hyperref}
-
-                    \setmainfont[
-                        Path=/data/data/com.termux/files/home/,
-                        Script=Bengali,
-                        AutoFakeBold=1.5,
-                        AutoFakeSlant=0.2
-                    ]{solaiman.ttf}
-                    \newfontfamily\englishfont{DejaVu Serif}
-                    \newfontfamily\bengalifont[
-                        Path=/data/data/com.termux/files/home/,
-                        Script=Bengali,
-                        AutoFakeBold=1.5,
-                        AutoFakeSlant=0.2
-                    ]{solaiman.ttf}
-
-                    \title{$projectName}
-                    \author{\textenglish{AI Generated Notes}}
-                    \date{\today}
-
-                    \begin{document}
-
-                    \maketitle
-                    \tableofcontents
-                    \newpage
-
-                    $latexContent
-
-                    \end{document}
-                """.trimIndent()
+                val fullLatex = com.example.domain.services.pdf.LatexDocumentBuilder.buildDocument(projectName, latexContent)
 
                 val texFile = File(baseDir, "document.tex")
                 Timber.i("Writing LaTeX file to: ${texFile.absolutePath}")

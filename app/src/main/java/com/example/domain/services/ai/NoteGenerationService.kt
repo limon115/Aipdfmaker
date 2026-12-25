@@ -89,12 +89,5 @@ class NoteGenerationService(
         }
     }
 
-    private fun cleanLatex(raw: String): String {
-        return raw.trim()
-            .removePrefix("```latex")
-            .removePrefix("```tex")
-            .removePrefix("```")
-            .removeSuffix("```")
-            .trim()
-    }
+    private fun cleanLatex(raw: String): String = com.example.domain.services.pdf.LatexDocumentBuilder.sanitizeFragment(raw)
 }
