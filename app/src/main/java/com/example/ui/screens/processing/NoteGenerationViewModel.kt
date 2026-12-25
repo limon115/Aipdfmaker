@@ -103,10 +103,12 @@ class NoteGenerationViewModel : ViewModel() {
         _state.update { it.copy(checklist = initialChecklist) }
         
         val blueprintJson = Json.encodeToString(blueprint)
-        
+        val blueprintFile = java.io.File(context.cacheDir, "blueprint_notegen_${projectId}.json")
+        blueprintFile.writeText(blueprintJson, Charsets.UTF_8)
+
         val inputData = Data.Builder()
             .putInt("PROJECT_ID", projectId)
-            .putString("BLUEPRINT_JSON", blueprintJson)
+            .putString("BLUEPRINT_FILE", blueprintFile.absolutePath)
             .build()
             
         val constraints = Constraints.Builder()

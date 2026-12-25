@@ -51,7 +51,12 @@ class NoteGenerationWorker(
 
     override suspend fun doWork(): Result {
         val projectId = inputData.getInt("PROJECT_ID", -1)
-        val blueprintJson = inputData.getString("BLUEPRINT_JSON") ?: ""
+        val blueprintFilePath = inputData.getString("BLUEPRINT_FILE")
+        val blueprintJson = when {
+            !blueprintFilePath.isNullOrBlank() && File(blueprintFilePath).exists() ->
+                File(blueprintFilePath).readText(Charsets.UTF_8)
+            else -> inputData.getString("BLUEPRINT_JSON") ?: ""
+        }
 
         if (projectId == -1 || blueprintJson.isEmpty()) {
             return Result.failure(workDataOf(ERROR to "Invalid Input Data"))

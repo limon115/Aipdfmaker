@@ -47,8 +47,8 @@ object LatexDocumentBuilder {
             }
         }
         text = text
-            .replace(Regex("""\\documentclass(\[[^\]]*])?\{[^}]*}"""), "")
-            .replace(Regex("""\\usepackage(\[[^\]]*])?\{[^}]*}"""), "")
+            .replace(Regex("""\\documentclass(\[[^\]]*\])?\{[^}]*\}"""), "")
+            .replace(Regex("""\\usepackage(\[[^\]]*\])?\{[^}]*\}"""), "")
             .replace("\\maketitle", "")
             .replace("\\tableofcontents", "")
             .trim()
@@ -56,7 +56,7 @@ object LatexDocumentBuilder {
         // Normalize common AI Unicode math / markdown leaks
         text = text
             .replace("\u00A0", " ")
-            .replace(Regex("""\*\*([^*\n]+)\*\*"""), """\\textbf{$1}""")
+            .replace(Regex("""\*\*([^*\n]+)\*\*"""), """\textbf{$1}""")
             .replace("```", "")
 
         // Replace unsupported Unicode arrows/symbols outside commands when common
@@ -76,8 +76,8 @@ object LatexDocumentBuilder {
         val trackedEnvs = listOf("tcolorbox", "rectbox", "formulaBox", "exampleBox", "tipBox", "definitionBox", "itemize", "enumerate", "align*", "align", "equation*", "equation", "tabular", "tikzpicture")
         for (env in trackedEnvs) {
             val escaped = Regex.escape(env)
-            val opens = Regex("""\\begin\{$escaped}""").findAll(text).count()
-            val closes = Regex("""\\end\{$escaped}""").findAll(text).count()
+            val opens = Regex("""\\begin\{$escaped\}""").findAll(text).count()
+            val closes = Regex("""\\end\{$escaped\}""").findAll(text).count()
             if (opens > closes) {
                 text += "\n" + "\\end{$env}\n".repeat(opens - closes)
             }
