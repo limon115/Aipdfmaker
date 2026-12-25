@@ -81,10 +81,11 @@ object TypstEngine {
                 outputPdf.absolutePath
             )
 
-            val process = ProcessBuilder(cmd)
+            val pb = ProcessBuilder(cmd)
                 .directory(typFile.parentFile ?: context.filesDir)
                 .redirectErrorStream(false)
-                .start()
+            pb.environment()["TYPST_FONT_PATHS"] = fontDir.absolutePath
+            val process = pb.start()
 
             val stderrText = process.errorStream.bufferedReader().readText()
             val finished = process.waitFor(COMPILE_TIMEOUT_SECONDS, TimeUnit.SECONDS)

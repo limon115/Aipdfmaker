@@ -65,6 +65,16 @@ object TypstDocumentBuilder {
             .replace("\\pi", "pi")
             .replace("\\theta", "theta")
 
+        // Convert Markdown **bold** to Typst *bold*
+        text = text.replace(Regex("""\*\*([^*\n]+?)\*\*"""), "*$1*")
+
+        // Fix LaTeX \emptyset and bare "empty" inside $...$ math mode -> Typst emptyset
+        text = text.replace("\\emptyset", "emptyset")
+        text = Regex("""\$([^$]+)\$""").replace(text) { m ->
+            val inner = m.groupValues[1].replace(Regex("""\bempty\b"""), "emptyset")
+            "$$inner$"
+        }
+
         // Wrap pure ASCII-art branch lines (e.g., "/" and "\") in raw text blocks
         val asciiBranchRegex = Regex("""^[\s/\\|_\-+^v]+$""")
         val rawLines = text.lines()
