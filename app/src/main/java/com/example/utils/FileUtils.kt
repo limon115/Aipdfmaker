@@ -156,6 +156,82 @@ object FileUtils {
     }
 
     /**
+     * Deletes all files, project directories, cached blueprint JSON, and PDF cache entries
+     * associated with a deleted project.
+     */
+    fun deleteProjectFiles(context: Context, projectId: Int, projectTitle: String, lastUpdated: Long = 0L) {
+        val safeName = getSafeFileName(projectTitle, "Project")
+        val strippedTitle = getSafeFileName(
+            projectTitle.removePrefix("Math:").removePrefix("Math -").trim(),
+            ""
+        )
+
+        // 1. Clear in-memory PDF lookup cache entries for this project
+        compiledPdfCache.remove("${projectTitle}_${lastUpdated}")
+        compiledPdfCache.keys.removeAll { it.startsWith("${projectTitle}_") }
+
+        // 2. Delete cached blueprint JSON for this project
+        try {
+            val bpFile = File(context.cacheDir, "blueprint_${projectId}.json")
+            if (bpFile.exists()) bpFile.delete()
+        } catch (_: Exception) {}
+
+        // 3. Delete dedicated project directories (aipdfs/<safeName>)
+        val projectDirs = mutableListOf<File>()
+        try { projectDirs.add(getExportDirectory(context, "aipdfs/$safeName")) } catch (_: Exception) {}
+        try {
+            val pub = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)
+            projectDirs.add(File(pub, "aipdfs/$safeName"))
+        } catch (_: Exception) {}
+        try {
+            context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS)?.let {
+                projectDirs.add(File(it, "aipdfs/$safeName"))
+            }
+        } catch (_: Exception) {}
+        projectDirs.add(File(context.filesDir, "aipdfs/$safeName"))
+
+        projectDirs.distinctBy { it.absolutePath }.forEach { dir ->
+            try {
+                if (dir.exists() && dir.isDirectory && dir.name != "aipdfs" && dir.name != "mathsolver") {
+                    dir.deleteRecursively()
+                }
+            } catch (_: Exception) {}
+        }
+
+        // 4. Delete only matching files inside shared folders (mathsolver / AiPdfMaker)
+        val sharedDirs = mutableListOf<File>()
+        try { sharedDirs.add(getMathSolverDirectory(context)) } catch (_: Exception) {}
+        try {
+            val pub = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)
+            sharedDirs.add(File(pub, "aipdfs/mathsolver"))
+            sharedDirs.add(File(pub, "AiPdfMaker"))
+        } catch (_: Exception) {}
+        try {
+            context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS)?.let {
+                sharedDirs.add(File(it, "aipdfs/mathsolver"))
+                sharedDirs.add(File(it, "AiPdfMaker"))
+            }
+        } catch (_: Exception) {}
+        sharedDirs.add(File(context.filesDir, "aipdfs/mathsolver"))
+        sharedDirs.add(File(context.filesDir, "AiPdfMaker"))
+
+        val cleanWord = safeName.replace("Math_", "").replace("Project", "").trim('_')
+        sharedDirs.distinctBy { it.absolutePath }.forEach { dir ->
+            if (!dir.exists() || !dir.isDirectory) return@forEach
+            dir.listFiles()?.forEach { file ->
+                if (!file.isFile) return@forEach
+                val base = file.nameWithoutExtension
+                val matches = base.equals(safeName, ignoreCase = true) ||
+                    (strippedTitle.length >= 6 && base.contains(strippedTitle.take(15), ignoreCase = true)) ||
+                    (dir.name == "AiPdfMaker" && cleanWord.length >= 6 && file.name.contains(cleanWord.take(15), ignoreCase = true))
+                if (matches) {
+                    try { file.delete() } catch (_: Exception) {}
+                }
+            }
+        }
+    }
+
+    /**
      * Locates any compiled PDF associated with a project.
      * Looks in public, external, and internal directories under "aipdfs/mathsolver", "aipdfs/<safeName>", and "AiPdfMaker".
      * Uses in-memory caching to prevent stutter and frame drops while scrolling LazyColumns.

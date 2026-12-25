@@ -93,12 +93,13 @@ fun MainScreen() {
     val context = LocalContext.current
     val db = remember { AppDatabase.getDatabase(context) }
     val projectDao = remember(db) { db.projectDao() }
+    val snippetDao = remember(db) { db.documentSnippetDao() }
     
-    val homeViewModelFactory = remember(projectDao) {
+    val homeViewModelFactory = remember(projectDao, snippetDao, context) {
         object : ViewModelProvider.Factory {
             override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
                 @Suppress("UNCHECKED_CAST")
-                return HomeViewModel(projectDao) as T
+                return HomeViewModel(projectDao, snippetDao, context.applicationContext) as T
             }
         }
     }

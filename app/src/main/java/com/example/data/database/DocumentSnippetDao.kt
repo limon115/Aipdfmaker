@@ -19,4 +19,7 @@ interface DocumentSnippetDao {
 
     @Query("SELECT * FROM document_snippets WHERE projectId = :projectId LIMIT 1")
     suspend fun getFirstSnippetForProject(projectId: Int): DocumentSnippetEntity?
+
+    @Query("DELETE FROM document_snippets WHERE projectId = :projectId")
+    suspend fun deleteSnippetsForProject(projectId: Int)
 }
