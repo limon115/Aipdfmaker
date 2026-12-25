@@ -112,6 +112,16 @@ class NoteGenerationWorker(
             
             val existingSnippets = snippetDao.getSnippetsForProject(projectId).first()
             val completedTopics = existingSnippets.map { it.topicTitle }.toSet()
+            val sectionRegex = Regex("""\\(?:sub)?section\{([^}]+)\}""")
+            val coveredSections = mutableListOf<String>()
+            existingSnippets.forEach { snip ->
+                val heads = sectionRegex.findAll(snip.jsonContent).map { it.groupValues[1].trim() }.toList()
+                if (heads.isNotEmpty()) {
+                    coveredSections.add("- ${snip.topicTitle}: ${heads.joinToString(", ")}")
+                } else {
+                    coveredSections.add("- ${snip.topicTitle}")
+                }
+            }
             
             blueprint.topics.forEachIndexed { index, topic ->
                 if (completedTopics.contains(topic.title)) {
@@ -136,7 +146,8 @@ class NoteGenerationWorker(
                         ai2Provider = candidate.provider,
                         ai2Model = candidate.model,
                         ai2ApiKey = candidate.apiKey,
-                        ai2Temperature = candidate.temperature
+                        ai2Temperature = candidate.temperature,
+                        alreadyCoveredSummary = coveredSections.joinToString("\n")
                     )
                     if (result.isNotBlank() && !result.contains("Mock Notes for")) {
                         topicHtml = result
@@ -168,6 +179,12 @@ class NoteGenerationWorker(
                     orderIndex = index
                 )
                 snippetDao.insertSnippet(snippet)
+                val newHeads = sectionRegex.findAll(html).map { it.groupValues[1].trim() }.toList()
+                if (newHeads.isNotEmpty()) {
+                    coveredSections.add("- ${topic.title}: ${newHeads.joinToString(", ")}")
+                } else {
+                    coveredSections.add("- ${topic.title}")
+                }
             }
             
             // Combine all snippets and write main.tex to project folder

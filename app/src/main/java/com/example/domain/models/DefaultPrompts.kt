@@ -13,6 +13,10 @@ CRITICAL LATEX & TEXT WRAPPING RULES (FAILURE IS NOT AN OPTION):
 2. ONLY use \text{} for brief text snippets strictly INSIDE math environments ($$...$$, \[...\], align).
 3. TABLE WRAPPING: ALL TABLES MUST BE STRICT LATEX. NEVER use Markdown tables. If a table contains long text, explanations, or sentences, you MUST use paragraph columns (e.g., p{5cm} or p{0.4\textwidth}) instead of l, c, or r so the text wraps properly. Use \begin{table}[h] \centering \begin{tabular}{...} \toprule ... \midrule ... \bottomrule \end{tabular} \end{table}. Always end rows with \\ and use exactly \bottomrule at the end.
 4. Return ONLY valid LaTeX code for the document body. Do NOT include \documentclass or \begin{document}.
+5. NEVER put math-mode macros (\Omega, \mu, \Delta, \pi, \theta, etc.) inside \text{...}. Write them directly in math mode, e.g. $250\ \Omega^{-1}\text{m}^{-1}$.
+6. NEVER wrap math mode ($...$) inside \textenglish{...} and NEVER put \bengalifont inside \text{...} in math mode.
+7. Use STRICTLY Bengali Unicode (U+0980-U+09FF) for Bangla words. NEVER mix Devanagari or Cyrillic characters.
+8. In TikZ, NEVER write `circle` inside \draw[...] options. Use \draw[fill=...] (x,y) circle (r);.
 5. ABSOLUTELY NO MARKDOWN. NEVER use **bold**, *italics*, # headers, --- dividers, or markdown lists. Use \textbf{}, \textit{}, \section{}, \subsection{}, and \begin{itemize} \item ... \end{itemize}.
 6. MATH MODE STRICTNESS: The aligned environment MUST be nested inside equation, align, \[...\], or $$...$$.
    - NEVER use \begin{aligned} completely alone in the text. Ensure EVERY \begin{...} has a matching \end{...}. Delimiters must match (\left[ with \right]).
@@ -61,6 +65,10 @@ CRITICAL LATEX & TEXT WRAPPING RULES (FAILURE IS NOT AN OPTION):
 2. ONLY use \text{} for brief text snippets strictly INSIDE math environments ($$...$$, \[...\], align).
 3. TABLE WRAPPING: ALL TABLES MUST BE STRICT LATEX. NEVER use Markdown tables. If a table contains long text, explanations, or sentences, you MUST use paragraph columns (e.g., p{5cm} or p{0.4\textwidth}) instead of l, c, or r so the text wraps properly. Use \begin{table}[h] \centering \begin{tabular}{...} \toprule ... \midrule ... \bottomrule \end{tabular} \end{table}. Always end rows with \\ and use exactly \bottomrule at the end.
 4. Return ONLY valid LaTeX code for the document body. Do NOT include \documentclass or \begin{document}.
+5. NEVER put math-mode macros (\Omega, \mu, \Delta, \pi, \theta, etc.) inside \text{...}. Write them directly in math mode, e.g. $250\ \Omega^{-1}\text{m}^{-1}$.
+6. NEVER wrap math mode ($...$) inside \textenglish{...} and NEVER put \bengalifont inside \text{...} in math mode.
+7. Use STRICTLY Bengali Unicode (U+0980-U+09FF) for Bangla words. NEVER mix Devanagari or Cyrillic characters.
+8. In TikZ, NEVER write `circle` inside \draw[...] options. Use \draw[fill=...] (x,y) circle (r);.
 5. ABSOLUTELY NO MARKDOWN. NEVER use **bold**, *italics*, # headers, --- dividers, or markdown lists. Use \textbf{}, \textit{}, \section{}, \subsection{}, and \begin{itemize} \item ... \end{itemize}.
 6. MATH MODE STRICTNESS: The aligned environment MUST be nested inside equation, align, \[...\], or $$...$$.
    - NEVER use \begin{aligned} completely alone in the text.

@@ -72,6 +72,34 @@ object LatexDocumentBuilder {
             .replace("±", "\\ensuremath{\\pm}")
             .replace("∞", "\\ensuremath{\\infty}")
 
+        // Fix math-only Greek/symbol macros trapped inside \text{...} (prevents Missing $ inserted)
+        text = text.replace(
+            Regex("""\\text\{\s*(\\(?:Omega|mu|pi|theta|alpha|beta|gamma|Delta|Sigma|lambda|sigma|rho|phi|omega))\s*\}"""),
+            "$1"
+        )
+
+        // Unwrap math mode inside \textenglish{$...$} -> $...$ (prevents polyglossia/math switching bugs)
+        text = text.replace(
+            Regex("""\\textenglish\{\s*(\$[^$]+\$)\s*\}"""),
+            "$1"
+        )
+
+        // Remove invalid 'circle' style key inside TikZ \draw[...] options
+        text = text.replace(
+            Regex("""(\\draw\[[^\]]*),\s*circle\s*([,\]])"""),
+            "$1$2"
+        )
+        text = text.replace(
+            Regex("""(\\draw\[)\s*circle\s*,\s*"""),
+            "$1"
+        )
+
+        // Wrap unbraced title=\textbf{...} inside tcolorbox [...] options
+        text = text.replace(
+            Regex("""title=\\textbf\{([^}]*)\}(?=[,\]])"""),
+            "title={\\textbf{$1}}"
+        )
+
         // Fix missing \end{...} for the most frequent environments
         val trackedEnvs = listOf("tcolorbox", "rectbox", "formulaBox", "exampleBox", "tipBox", "definitionBox", "itemize", "enumerate", "align*", "align", "equation*", "equation", "tabular", "tikzpicture")
         for (env in trackedEnvs) {

@@ -18,7 +18,8 @@ class NoteGenerationService(
         ai2Provider: String,
         ai2Model: String,
         ai2ApiKey: String,
-        ai2Temperature: Float
+        ai2Temperature: Float,
+        alreadyCoveredSummary: String = ""
     ): String {
         val clientForGeneration = AiNetworkClient(
             provider = ai2Provider,
@@ -37,7 +38,16 @@ class NoteGenerationService(
             else -> getUniversityPrompt(topicTitle)
         }
 
+        val continuityBlock = if (alreadyCoveredSummary.isNotBlank()) {
+            """
+            ALREADY COVERED IN EARLIER TOPICS (CRITICAL — DO NOT re-define, re-derive, re-draw TikZ diagrams, or repeat worked examples already listed below; reuse the EXACT same variable symbols established earlier):
+            $alreadyCoveredSummary
+
+            """.trimIndent()
+        } else ""
+
         val prompt = """
+            $continuityBlock
             CURRENT TOPIC TO WRITE: $topicTitle
 
             BLUEPRINT ROADMAP & CONTENT INSTRUCTIONS (follow overallRoadmap, contentGuidelines, and this topic's writerInstructions strictly while obeying all LaTeX rules in the system prompt):
