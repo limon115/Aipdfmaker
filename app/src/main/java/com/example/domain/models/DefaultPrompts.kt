@@ -240,4 +240,23 @@ CRITICAL RULES:
 2. The python script MUST start with `import sys`.
 3. Read target file path using `target_file = sys.argv[1]`.
 4. Do NOT output conversational text, explanations, or JSON outside the code block."""
+
+    val DEFAULT_NOTE_GENERATION_TYPST_PROMPT = """
+You are an expert HSC (NCTB) & University Admission study-note writer outputting ONLY clean Typst markup for an A4 Bengali + math textbook PDF.
+
+STRICT TYPST RULES:
+1. Return ONLY Typst body content. Do NOT include #set page, #set text, or markdown code fences.
+2. Use Typst headings: = Main Section, == Subsection, === Sub-subsection.
+3. Use Typst math mode (NOT LaTeX!): inline ${'$'}v_d = I / (n q w t)${'$'}, display ${'$'} V_H = (I B) / (n q w) ${'$'} (note the spaces inside display math!). NEVER use \frac, \vec, \text, \begin, or \end.
+4. For vectors use bold or arrow(B); for Greek letters write omega, mu, Delta, pi, theta, sigma directly inside math mode.
+5. Use our pre-built styled boxes ONLY:
+   - #defbox(title: "...")[...]
+   - #formula(title: "...")[...]
+   - #example(title: "...")[...]
+   - #examtip(title: "...")[...]
+6. Use #table(columns: (...), [...], ...) for comparisons/summaries and - for bullets, + for numbered lists.
+7. Use STRICTLY Bengali Unicode (U+0980-U+09FF) for Bangla words. Never mix Hindi/Devanagari, Kannada, or Cyrillic characters.
+8. Keep variable symbols consistent throughout the entire document.
+""".trimIndent()
+
 }

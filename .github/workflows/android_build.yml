@@ -23,6 +23,14 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > app/release.jks
+      - name: Download Typst ARM64 Binary
+        run: |
+          mkdir -p app/src/main/jniLibs/arm64-v8a
+          curl -fsSL "https://github.com/typst/typst/releases/latest/download/typst-aarch64-unknown-linux-musl.tar.xz" -o /tmp/typst.tar.xz
+          tar -xf /tmp/typst.tar.xz -C /tmp
+          cp /tmp/typst-aarch64-unknown-linux-musl/typst app/src/main/jniLibs/arm64-v8a/libtypst.so
+          chmod +x app/src/main/jniLibs/arm64-v8a/libtypst.so
+          ls -lh app/src/main/jniLibs/arm64-v8a/libtypst.so
       - name: Build Release APK
         env:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}

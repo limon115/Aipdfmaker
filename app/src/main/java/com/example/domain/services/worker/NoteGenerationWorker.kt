@@ -147,7 +147,8 @@ class NoteGenerationWorker(
                         ai2Model = candidate.model,
                         ai2ApiKey = candidate.apiKey,
                         ai2Temperature = candidate.temperature,
-                        alreadyCoveredSummary = coveredSections.joinToString("\n")
+                        alreadyCoveredSummary = coveredSections.joinToString("\n"),
+                        pdfEngine = settings.pdfEngine
                     )
                     if (result.isNotBlank() && !result.contains("Mock Notes for")) {
                         topicHtml = result

@@ -19,7 +19,8 @@ class NoteGenerationService(
         ai2Model: String,
         ai2ApiKey: String,
         ai2Temperature: Float,
-        alreadyCoveredSummary: String = ""
+        alreadyCoveredSummary: String = "",
+        pdfEngine: com.example.domain.models.PdfEngine = com.example.domain.models.PdfEngine.XELATEX
     ): String {
         val clientForGeneration = AiNetworkClient(
             provider = ai2Provider,
@@ -32,7 +33,9 @@ class NoteGenerationService(
         val hasCustomUniOverride = !customPromptTemplate.isNullOrBlank() &&
             customPromptTemplate.trim() != DefaultPrompts.DEFAULT_NOTE_GENERATION_PROMPT.trim()
 
+        val isTypst = pdfEngine == com.example.domain.models.PdfEngine.TYPST
         val systemPrompt = when {
+            isTypst -> DefaultPrompts.DEFAULT_NOTE_GENERATION_TYPST_PROMPT
             isHscLevel -> getHscPrompt(topicTitle)
             hasCustomUniOverride -> applyTopic(customPromptTemplate!!, topicTitle, "Topic: $topicTitle")
             else -> getUniversityPrompt(topicTitle)
@@ -60,7 +63,7 @@ class NoteGenerationService(
         val cachedResponse = cache.get(prompt, systemPrompt, ai2Model)
         if (cachedResponse != null) {
             com.example.domain.services.ai.AiUsageTracker.trackCacheHit()
-            return cleanLatex(cachedResponse)
+            return cleanLatex(cachedResponse, isTypst)
         }
 
         val rawResponse = try {
@@ -76,7 +79,7 @@ class NoteGenerationService(
 
         cache.put(prompt, systemPrompt, ai2Model, rawResponse)
 
-        return cleanLatex(rawResponse)
+        return cleanLatex(rawResponse, isTypst)
     }
 
     private fun getHscPrompt(topicTitle: String): String {
@@ -99,5 +102,9 @@ class NoteGenerationService(
         }
     }
 
-    private fun cleanLatex(raw: String): String = com.example.domain.services.pdf.LatexDocumentBuilder.sanitizeFragment(raw)
+    private fun cleanLatex(raw: String, isTypst: Boolean = false): String = if (isTypst) {
+        com.example.domain.services.pdf.TypstDocumentBuilder.sanitizeFragment(raw)
+    } else {
+        com.example.domain.services.pdf.LatexDocumentBuilder.sanitizeFragment(raw)
+    }
 }

@@ -55,6 +55,7 @@ class AiSettingsDataStore(private val context: Context) {
         val PROMPT_LATEX_CHAT = stringPreferencesKey("prompt_latex_chat")
         val PROMPT_NOTE_GENERATION_HSC = stringPreferencesKey("prompt_note_generation_hsc")
         val PROMPT_BLUEPRINT = stringPreferencesKey("prompt_blueprint")
+        val PDF_ENGINE = stringPreferencesKey("pdf_engine")
         val PROMPT_LATEX_DEBUGGER = stringPreferencesKey("prompt_latex_debugger")
     }
 
@@ -96,6 +97,7 @@ class AiSettingsDataStore(private val context: Context) {
                 promptLatexChat = preferences[PROMPT_LATEX_CHAT]?.ifBlank { null } ?: com.example.domain.models.DefaultPrompts.DEFAULT_LATEX_CHAT_PROMPT,
                 promptNoteGenerationHsc = preferences[PROMPT_NOTE_GENERATION_HSC]?.ifBlank { null } ?: com.example.domain.models.DefaultPrompts.DEFAULT_NOTE_GENERATION_HSC_PROMPT,
                 promptBlueprint = preferences[PROMPT_BLUEPRINT]?.ifBlank { null } ?: com.example.domain.models.DefaultPrompts.DEFAULT_BLUEPRINT_PROMPT,
+                pdfEngine = com.example.domain.models.PdfEngine.fromString(preferences[PDF_ENGINE]),
                 promptLatexDebugger = preferences[PROMPT_LATEX_DEBUGGER]?.ifBlank { null } ?: com.example.domain.models.DefaultPrompts.DEFAULT_LATEX_DEBUGGER_PROMPT
             )
         }
@@ -216,6 +218,10 @@ class AiSettingsDataStore(private val context: Context) {
         context.dataStore.edit { it[PROMPT_BLUEPRINT] = prompt }
     }
 
+    suspend fun updatePdfEngine(engine: com.example.domain.models.PdfEngine) {
+        context.dataStore.edit { it[PDF_ENGINE] = engine.name }
+    }
+
     suspend fun updatePromptLatexDebugger(prompt: String) {
         context.dataStore.edit { it[PROMPT_LATEX_DEBUGGER] = prompt }
     }
@@ -268,6 +274,7 @@ data class AiSettings(
     val promptLatexChat: String = com.example.domain.models.DefaultPrompts.DEFAULT_LATEX_CHAT_PROMPT,
     val promptNoteGenerationHsc: String = com.example.domain.models.DefaultPrompts.DEFAULT_NOTE_GENERATION_HSC_PROMPT,
     val promptBlueprint: String = com.example.domain.models.DefaultPrompts.DEFAULT_BLUEPRINT_PROMPT,
+    val pdfEngine: com.example.domain.models.PdfEngine = com.example.domain.models.PdfEngine.XELATEX,
     val promptLatexDebugger: String = com.example.domain.models.DefaultPrompts.DEFAULT_LATEX_DEBUGGER_PROMPT
 ) {
     fun resolveCandidates(

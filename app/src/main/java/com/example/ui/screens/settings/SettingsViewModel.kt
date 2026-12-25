@@ -113,6 +113,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { dataStore.updatePromptBlueprint(prompt) }
     }
 
+    fun updatePdfEngine(engine: com.example.domain.models.PdfEngine) {
+        viewModelScope.launch { dataStore.updatePdfEngine(engine) }
+    }
+
     fun updatePromptLatexDebugger(prompt: String) {
         viewModelScope.launch { dataStore.updatePromptLatexDebugger(prompt) }
     }

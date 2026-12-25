@@ -17,3 +17,4 @@ local.properties
 .env
 /attachments/
 *.jks
+app/src/main/jniLibs/arm64-v8a/libtypst.so

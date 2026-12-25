@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import com.example.ui.components.glass.TermuxControlCard
+import com.example.ui.components.glass.PdfEngineCard
 
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Forum
@@ -285,6 +286,8 @@ fun MainScreen() {
                     ) {
                         com.example.ui.screens.settings.AiUsageDashboardCard()
                         Spacer(modifier = Modifier.height(16.dp))
+                        PdfEngineCard()
+                        Spacer(modifier = androidx.compose.ui.Modifier.height(12.dp))
                         TermuxControlCard()
                     androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp))
                     

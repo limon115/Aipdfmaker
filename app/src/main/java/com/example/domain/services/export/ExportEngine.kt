@@ -14,6 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.first
 
 class ExportEngine(private val context: Context) {
 
@@ -39,9 +40,15 @@ class ExportEngine(private val context: Context) {
                 val safeName = com.example.utils.FileUtils.getSafeFileName(projectName, "Project")
                 val baseDir = com.example.utils.FileUtils.getExportDirectory(context, "aipdfs/$safeName")
 
-                val fullLatex = com.example.domain.services.pdf.LatexDocumentBuilder.buildDocument(projectName, latexContent)
+                val activeEngine = com.example.data.datastore.AiSettingsDataStore(context).aiSettingsFlow.first().pdfEngine
+                val isTypst = activeEngine == com.example.domain.models.PdfEngine.TYPST
+                val fullLatex = if (isTypst) {
+                    com.example.domain.services.pdf.TypstDocumentBuilder.buildDocument(projectName, latexContent)
+                } else {
+                    com.example.domain.services.pdf.LatexDocumentBuilder.buildDocument(projectName, latexContent)
+                }
 
-                val texFile = File(baseDir, "document.tex")
+                val texFile = File(baseDir, if (isTypst) "document.typ" else "document.tex")
                 Timber.i("Writing LaTeX file to: ${texFile.absolutePath}")
                 var fileOutputStream: FileOutputStream? = null
                 try {
@@ -64,7 +71,11 @@ class ExportEngine(private val context: Context) {
                     return@launch
                 }
 
-                val result = TermuxXeLaTeXBridge.compile(context = context, texFile = texFile)
+                val result = if (isTypst) {
+                    com.example.domain.services.pdf.TypstEngine.compile(context = context, typFile = texFile).map { it.pdfFile }
+                } else {
+                    TermuxXeLaTeXBridge.compile(context = context, texFile = texFile)
+                }
 
                 if (result.isSuccess) {
                     val generatedPdf = result.getOrNull()
