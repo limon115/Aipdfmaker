@@ -43,6 +43,13 @@ jobs:
           fi
           echo "Moving $APK -> app-latest.apk"
           mv "$APK" app-latest.apk
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aipdfmaker-arm64-release
+          path: app-latest.apk
+          if-no-files-found: error
+          retention-days: 30
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
