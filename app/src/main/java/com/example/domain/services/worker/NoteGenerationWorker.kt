@@ -167,7 +167,9 @@ class NoteGenerationWorker(
                         ai2Provider = primaryCandidate.provider,
                         ai2Model = primaryCandidate.model,
                         ai2ApiKey = primaryCandidate.apiKey,
-                        ai2Temperature = primaryCandidate.temperature
+                        ai2Temperature = primaryCandidate.temperature,
+                        alreadyCoveredSummary = coveredSections.joinToString("\n"),
+                        pdfEngine = settings.pdfEngine
                     )
                 }
 
@@ -197,12 +199,21 @@ class NoteGenerationWorker(
                     val safeName = com.example.utils.FileUtils.getSafeFileName(project.title, "Project")
                     val baseDir = com.example.utils.FileUtils.getExportDirectory(context, "aipdfs/$safeName")
                     
-                    val compilerRepo = LatexCompilerRepository(context)
-                    val fullLatex = compilerRepo.buildFullLatex(project, masterLatex)
-                    
-                    val texFile = File(baseDir, "main.tex")
-                    texFile.writeText(fullLatex, Charsets.UTF_8)
-                    com.example.utils.AppLogger.i("NoteGenWorker", "Successfully wrote full main.tex to ${texFile.absolutePath}")
+                    if (settings.pdfEngine == com.example.domain.models.PdfEngine.TYPST) {
+                        val fullTypst = com.example.domain.services.pdf.TypstDocumentBuilder.buildDocument(
+                            projectName = project.title.ifBlank { "Study Notes" },
+                            bodyContent = masterLatex
+                        )
+                        val typFile = File(baseDir, "main.typ")
+                        typFile.writeText(fullTypst, Charsets.UTF_8)
+                        com.example.utils.AppLogger.i("NoteGenWorker", "Successfully wrote full main.typ to ${typFile.absolutePath}")
+                    } else {
+                        val compilerRepo = LatexCompilerRepository(context)
+                        val fullLatex = compilerRepo.buildFullLatex(project, masterLatex)
+                        val texFile = File(baseDir, "main.tex")
+                        texFile.writeText(fullLatex, Charsets.UTF_8)
+                        com.example.utils.AppLogger.i("NoteGenWorker", "Successfully wrote full main.tex to ${texFile.absolutePath}")
+                    }
                 } catch (e: Exception) {
                     com.example.utils.AppLogger.e("NoteGenWorker", "Failed to write main.tex", e)
                 }

@@ -2,8 +2,13 @@ package com.example.domain.repository
 
 import android.content.Context
 import android.os.Environment
+import com.example.data.datastore.AiSettingsDataStore
+import com.example.domain.models.PdfEngine
 import com.example.domain.services.pdf.TermuxXeLaTeXBridge
+import com.example.domain.services.pdf.TypstDocumentBuilder
+import com.example.domain.services.pdf.TypstEngine
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
 import com.example.data.database.ProjectEntity
@@ -141,7 +146,39 @@ class LatexCompilerRepository(private val context: Context) {
         """.trimIndent()
     }
 
+    private fun looksLikeTypst(content: String): Boolean {
+        if (content.contains("\\documentclass") || content.contains("\\begin{document}")) return false
+        return content.contains("#defbox(") ||
+            content.contains("#formula(") ||
+            content.contains("#example(") ||
+            content.contains("#examtip(") ||
+            content.contains("#set page(") ||
+            content.contains("#set text(")
+    }
+
+    fun writeTypstFile(project: ProjectEntity, typstContent: String): File {
+        val safeName = com.example.utils.FileUtils.getSafeFileName(project.title, "Project")
+        val baseDir = com.example.utils.FileUtils.getExportDirectory(context, "aipdfs/$safeName")
+        if (!baseDir.exists() && !baseDir.mkdirs()) {
+            Timber.w("Could not make directory: ${baseDir.absolutePath}")
+        }
+        val fullTypst = if (typstContent.contains("#set page(")) {
+            typstContent
+        } else {
+            TypstDocumentBuilder.buildDocument(
+                projectName = project.title.ifBlank { project.chapter.ifBlank { "Study Notes" } },
+                bodyContent = typstContent
+            )
+        }
+        val typFile = File(baseDir, "main.typ")
+        typFile.writeText(fullTypst, Charsets.UTF_8)
+        return typFile
+    }
+
     fun writeTexFile(project: ProjectEntity, latexContent: String): File {
+        if (looksLikeTypst(latexContent)) {
+            return writeTypstFile(project, latexContent)
+        }
         val safeName = com.example.utils.FileUtils.getSafeFileName(project.title, "Project")
         val baseDir = com.example.utils.FileUtils.getExportDirectory(context, "aipdfs/$safeName")
         if (!baseDir.exists() && !baseDir.mkdirs()) {
@@ -177,35 +214,69 @@ class LatexCompilerRepository(private val context: Context) {
                 )
             }
 
-            onProgress(0.2f)
-            val texFile = writeTexFile(project, latexContent)
-            onProgress(0.4f)
-            Timber.i("LaTeX file written to: ${texFile.absolutePath}")
+            val selectedEngine = AiSettingsDataStore(context).aiSettingsFlow.first().pdfEngine
+            val useTypst = selectedEngine == PdfEngine.TYPST || looksLikeTypst(latexContent)
 
-            onProgress(0.6f)
-            val result = TermuxXeLaTeXBridge.compile(
-                context = context,
-                texFile = texFile,
-                fixScript = fixScript
-            ).getOrElse { error ->
-                throw Exception(
-                    "XeLaTeX compilation failed: ${error.message}",
-                    error
+            if (useTypst) {
+                onProgress(0.2f)
+                val typFile = writeTypstFile(project, latexContent)
+                onProgress(0.4f)
+                Timber.i("Typst file written to: ${typFile.absolutePath}")
+
+                onProgress(0.6f)
+                val compileRes = TypstEngine.compile(
+                    context = context,
+                    typFile = typFile,
+                    outputPdf = File(baseDir, "main.pdf")
+                ).getOrElse { error ->
+                    throw Exception(
+                        "Typst compilation failed: ${error.message}",
+                        error
+                    )
+                }
+
+                onProgress(0.85f)
+                com.example.utils.FileUtils.replacePreviousCompiledPdf(
+                    context = context,
+                    projectTitle = project.title,
+                    newPdf = compileRes.pdfFile,
+                    newTex = typFile,
+                    previousPdf = previousPdf
                 )
+
+                onProgress(1.0f)
+                Pair(compileRes.pdfFile, typFile)
+            } else {
+                onProgress(0.2f)
+                val texFile = writeTexFile(project, latexContent)
+                onProgress(0.4f)
+                Timber.i("LaTeX file written to: ${texFile.absolutePath}")
+
+                onProgress(0.6f)
+                val result = TermuxXeLaTeXBridge.compile(
+                    context = context,
+                    texFile = texFile,
+                    fixScript = fixScript
+                ).getOrElse { error ->
+                    throw Exception(
+                        "XeLaTeX compilation failed: ${error.message}",
+                        error
+                    )
+                }
+
+                onProgress(0.85f)
+                // Replace previous PDF and any legacy/cached variants with the recompiled output
+                com.example.utils.FileUtils.replacePreviousCompiledPdf(
+                    context = context,
+                    projectTitle = project.title,
+                    newPdf = result,
+                    newTex = texFile,
+                    previousPdf = previousPdf
+                )
+
+                onProgress(1.0f)
+                Pair(result, texFile)
             }
-
-            onProgress(0.85f)
-            // Replace previous PDF and any legacy/cached variants with the recompiled output
-            com.example.utils.FileUtils.replacePreviousCompiledPdf(
-                context = context,
-                projectTitle = project.title,
-                newPdf = result,
-                newTex = texFile,
-                previousPdf = previousPdf
-            )
-
-            onProgress(1.0f)
-            Pair(result, texFile)
         }
     }
 
