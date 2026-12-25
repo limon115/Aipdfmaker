@@ -34,13 +34,13 @@ data class ChecklistItem(
 )
 
 data class ProcessingState(
-    val projectTitle: String = "Lecture Note Extraction",
+    val projectTitle: String = "Knowledge Blueprint",
     val percentage: Int = 0,
+    val statusMessage: String = "Preparing project...",
     val checklist: List<ChecklistItem> = listOf(
-        ChecklistItem("Extracting raw text via OCR", StepState.PENDING),
-        ChecklistItem("Building Knowledge Blueprint", StepState.PENDING),
-        ChecklistItem("Synthesizing Study Notes", StepState.PENDING),
-        ChecklistItem("Generating Flashcards", StepState.PENDING)
+        ChecklistItem("Load project source text", StepState.PENDING),
+        ChecklistItem("Generate blueprint with AI", StepState.PENDING),
+        ChecklistItem("Save blueprint cache", StepState.PENDING)
     ),
     val blueprintSummary: BlueprintSummary? = null,
     val isFinished: Boolean = false,
@@ -86,13 +86,9 @@ class ProcessingViewModel : ViewModel() {
                 }
             }
 
-            // Step 1: OCR Processing
-            updateStepState(0, StepState.IN_PROGRESS, 25)
-            delay(1500)
-            updateStepState(0, StepState.COMPLETED, 50)
-
-            // Step 2: Building Knowledge Blueprint (WorkManager)
-            updateStepState(1, StepState.IN_PROGRESS, 50)
+            // Step 1: Queue real BlueprintWorker (progress comes from WorkInfo)
+            updateStepState(0, StepState.IN_PROGRESS, 5)
+            _state.update { it.copy(statusMessage = "Starting blueprint worker...") }
 
             val workManager = WorkManager.getInstance(context)
             val workName = "BlueprintGen_$projectId"
@@ -116,7 +112,27 @@ class ProcessingViewModel : ViewModel() {
                 workManager.getWorkInfoByIdLiveData(workRequest.id).observeForever(object : androidx.lifecycle.Observer<WorkInfo> {
                     override fun onChanged(workInfo: WorkInfo) {
                         if (workInfo != null) {
-                            _state.update { it.copy(workState = workInfo.state) }
+                            val realStep = workInfo.progress.getInt(BlueprintWorker.KEY_STEP, -1)
+                            val realPercent = workInfo.progress.getInt(BlueprintWorker.KEY_PERCENT, -1)
+                            val realMsg = workInfo.progress.getString(BlueprintWorker.KEY_MESSAGE)
+
+                            _state.update { cur ->
+                                val updatedList = if (realStep in cur.checklist.indices) {
+                                    cur.checklist.mapIndexed { idx, item ->
+                                        when {
+                                            idx < realStep -> item.copy(state = StepState.COMPLETED)
+                                            idx == realStep -> item.copy(state = StepState.IN_PROGRESS)
+                                            else -> item.copy(state = StepState.PENDING)
+                                        }
+                                    }
+                                } else cur.checklist
+                                cur.copy(
+                                    workState = workInfo.state,
+                                    percentage = if (realPercent >= 0) realPercent else cur.percentage,
+                                    statusMessage = realMsg ?: cur.statusMessage,
+                                    checklist = updatedList
+                                )
+                            }
 
                             when (workInfo.state) {
                                 WorkInfo.State.SUCCEEDED -> {
@@ -130,8 +146,14 @@ class ProcessingViewModel : ViewModel() {
                                             
                                             val summary = jsonFormat.decodeFromString<BlueprintSummary>(summaryJson)
                                             _state.update { it.copy(blueprintSummary = summary) }
-                                            updateStepState(1, StepState.COMPLETED, 100)
-                                            _state.update { it.copy(isFinished = true) }
+                                            _state.update { cur ->
+                                                cur.copy(
+                                                    percentage = 100,
+                                                    statusMessage = "Blueprint ready",
+                                                    checklist = cur.checklist.map { it.copy(state = StepState.COMPLETED) },
+                                                    isFinished = true
+                                                )
+                                            }
                                         } catch (e: Exception) {
                                             Timber.e(e, "Failed to parse BlueprintSummary from file")
                                             updateStepState(1, StepState.FAILED, 75)

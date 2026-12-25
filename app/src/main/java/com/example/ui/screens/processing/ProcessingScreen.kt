@@ -1,7 +1,7 @@
 package com.example.ui.screens.processing
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -57,44 +57,18 @@ fun ProcessingScreen(
         }
     }
 
-    val progressAnim = remember { Animatable(0f) }
-    LaunchedEffect(state.workState) {
-        when (state.workState) {
-            WorkInfo.State.RUNNING, WorkInfo.State.ENQUEUED, null -> {
-                if (progressAnim.value < 0.95f) {
-                    launch { progressAnim.animateTo(0.40f, animationSpec = tween(800, easing = FastOutSlowInEasing)) }
-                    delay(800)
-                    launch { progressAnim.animateTo(0.85f, animationSpec = tween(3000, easing = LinearOutSlowInEasing)) }
-                    delay(3000)
-                    launch { progressAnim.animateTo(0.95f, animationSpec = tween(8000, easing = LinearOutSlowInEasing)) }
-                }
-            }
-            WorkInfo.State.SUCCEEDED -> {
-                progressAnim.animateTo(1f, animationSpec = tween(400))
-            }
-            WorkInfo.State.FAILED -> {}
-            else -> {}
-        }
-    }
-
-    val phaseLabels = listOf("Loading", "Extracting", "Analyzing", "Building")
-    val fallbackSteps = listOf(
-        "File loaded",
-        "Extracting raw text...",
-        "Building blueprint",
-        "Generating LaTeX notes"
-    )
-    var statusIndex by remember { mutableStateOf(1) }
-
-    LaunchedEffect(state.workState) {
-        while (state.workState != WorkInfo.State.SUCCEEDED && state.workState != WorkInfo.State.FAILED) {
-            delay(2500)
-            statusIndex = ((statusIndex + 1) % fallbackSteps.size).coerceAtLeast(1)
-        }
-    }
-
     val isFailed = state.workState == WorkInfo.State.FAILED
     val isSucceeded = state.workState == WorkInfo.State.SUCCEEDED
+
+    val progressTarget = when {
+        isSucceeded -> 1f
+        else -> (state.percentage.coerceIn(0, 100)) / 100f
+    }
+    val progressAnim = animateFloatAsState(
+        targetValue = progressTarget,
+        animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
+        label = "real_progress"
+    )
 
     val ringColor = when {
         isFailed -> MaterialTheme.colorScheme.error
@@ -102,10 +76,7 @@ fun ProcessingScreen(
         else -> MaterialTheme.colorScheme.primary
     }
 
-    val displayedChecklist = remember(state.checklist, statusIndex, isSucceeded, isFailed) {
-        if (state.checklist.isNotEmpty()) {
-            state.checklist
-        } else {
+    val displayedChecklist = state.checklist else {
             fallbackSteps.mapIndexed { idx, title ->
                 val stepState = when {
                     isSucceeded -> StepState.COMPLETED
@@ -122,9 +93,10 @@ fun ProcessingScreen(
     val ringCaption = when {
         isFailed -> "Failed"
         isSucceeded -> "Complete"
-        else -> displayedChecklist.firstOrNull { it.state == StepState.IN_PROGRESS }?.title
-            ?.substringBefore(" ")
-            ?: phaseLabels[statusIndex.coerceIn(0, phaseLabels.lastIndex)]
+        state.percentage in 1..34 -> "Loading"
+        state.percentage in 35..89 -> "Generating"
+        state.percentage >= 90 -> "Saving"
+        else -> "Starting"
     }
 
     GlassBackground(modifier = Modifier.fillMaxSize()) {
@@ -154,7 +126,7 @@ fun ProcessingScreen(
                     text = when {
                         isFailed -> state.errorMessage ?: "Something went wrong."
                         isSucceeded -> "All steps completed."
-                        else -> "This may take a moment depending on document size."
+                        else -> state.statusMessage
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (isFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
