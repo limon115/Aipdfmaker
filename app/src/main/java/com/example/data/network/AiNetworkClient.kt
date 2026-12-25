@@ -24,6 +24,8 @@ import io.ktor.client.plugins.ClientRequestException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.delay
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 
 @Serializable data class OpenAiMessage(val role: String, val content: String)
 @Serializable data class OpenAiRequest(val model: String, val messages: List<OpenAiMessage>, val temperature: Float, val max_tokens: Int? = null)
@@ -489,7 +491,7 @@ $effectiveLog""".trimIndent()
             .header("x-api-key", cleanKey)
             .header("anthropic-version", "2023-06-01")
             .header("content-type", "application/json")
-            .post(okhttp3.RequestBody.create(okhttp3.MediaType.get("application/json"), payload.toString()))
+            .post(payload.toString().toRequestBody("application/json".toMediaType()))
             .build()
         okhttp3.OkHttpClient.Builder()
             .connectTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
