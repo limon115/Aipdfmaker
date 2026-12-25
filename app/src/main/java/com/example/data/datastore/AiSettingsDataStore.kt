@@ -358,13 +358,7 @@ data class AiCandidate(
 
 fun defaultModelForProvider(provider: AiProvider): String {
     return when (provider) {
-        AiProvider.GOOGLE_GEMINI -> "gemini-1.5-flash"
-        AiProvider.OPENAI -> "gpt-4o-mini"
-        AiProvider.ANTHROPIC_CLAUDE -> "claude-3-5-haiku-20241022"
-        AiProvider.OPENROUTER -> "meta-llama/llama-3.1-8b-instruct:free"
-        AiProvider.OLLAMA -> "llama3"
-        AiProvider.LM_STUDIO -> "local-model"
-        AiProvider.CUSTOM -> "gpt-4o-mini"
+        else -> provider.defaultModel
     }
 }
 

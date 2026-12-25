@@ -275,9 +275,12 @@ $effectiveLog""".trimIndent()
     suspend fun generateContent(prompt: String, customSystemPrompt: String? = null, mimeType: String? = null, useDocumentSchema: Boolean = false, maxTokens: Int? = null): String {
         val cleanKey = apiKey.replace(" ", "").trim()
         requireKey(cleanKey)
+        val resolved = com.example.domain.models.AiProvider.fromString(provider)
         if (isGemini) {
             val schema = null // if (useDocumentSchema) documentSchema else null
             return sendGeminiRequest(cleanKey, prompt, customSystemPrompt, mimeType, schema, maxTokens)
+        } else if (resolved == com.example.domain.models.AiProvider.ANTHROPIC_CLAUDE) {
+            return sendAnthropicRequest(cleanKey, prompt, customSystemPrompt, maxTokens)
         } else {
             val messages = mutableListOf<OpenAiMessage>()
             if (customSystemPrompt != null) messages.add(OpenAiMessage("system", customSystemPrompt))
@@ -297,8 +300,12 @@ $effectiveLog""".trimIndent()
     suspend fun testConnection(): Boolean {
         val cleanKey = apiKey.replace(" ", "").trim()
         requireKey(cleanKey)
+        val resolved = com.example.domain.models.AiProvider.fromString(provider)
         if (isGemini) {
             sendGeminiRequest(cleanKey, "Reply with 'Test'")
+            return true
+        } else if (resolved == com.example.domain.models.AiProvider.ANTHROPIC_CLAUDE) {
+            sendAnthropicRequest(cleanKey, "Reply with 'Test'", null, 16)
             return true
         } else {
             sendKtorRequest(getOpenAiBaseUrl(), cleanKey, model.ifBlank { "gpt-4o-mini" }, listOf(OpenAiMessage("user", "Reply with 'Test'")), 0f, 5, isJson = false)
@@ -307,7 +314,7 @@ $effectiveLog""".trimIndent()
     }
 
     private fun requireKey(cleanKey: String) {
-        val isLocal = provider.lowercase().contains("ollama") || provider.lowercase().contains("lm studio")
+        val isLocal = com.example.domain.models.AiProvider.fromString(provider).isLocal
         if ((cleanKey.isEmpty() || cleanKey == "placeholder") && !isLocal) {
             throw IllegalArgumentException("A valid API Key is required. Please configure your API key in AI Settings.")
         }
@@ -408,7 +415,12 @@ $effectiveLog""".trimIndent()
                 com.example.utils.AppLogger.d("AiNetwork", "Sending OpenAI request to $reqModel (${messages.size} messages) - attempt $attempt/3")
                 val response: HttpResponse = ktorClient.post(baseUrl) {
                     contentType(ContentType.Application.Json)
-                    if (cleanKey.isNotEmpty() && !provider.lowercase().contains("ollama")) header(HttpHeaders.Authorization, "Bearer $cleanKey")
+                    val resolved = com.example.domain.models.AiProvider.fromString(provider)
+                    if (cleanKey.isNotEmpty() && resolved != com.example.domain.models.AiProvider.OLLAMA) header(HttpHeaders.Authorization, "Bearer $cleanKey")
+                    if (resolved == com.example.domain.models.AiProvider.OPENROUTER) {
+                        header("HTTP-Referer", "https://github.com/limon115/Aipdfmaker")
+                        header("X-Title", "DocMorph")
+                    }
                     setBody(requestPayload)
                 }
                 val jsonResponse = jsonFormat.decodeFromString<OpenAiResponse>(response.bodyAsText())
@@ -454,13 +466,40 @@ $effectiveLog""".trimIndent()
         return rawText.trim()
     }
 
-    private fun getOpenAiBaseUrl(): String {
-        return when {
-            provider.lowercase().contains("openai") -> "https://api.openai.com/v1/chat/completions"
-            provider.lowercase().contains("openrouter") -> "https://openrouter.ai/api/v1/chat/completions"
-            provider.lowercase().contains("ollama") -> "http://10.0.2.2:11434/v1/chat/completions"
-            provider.lowercase().contains("lm studio") -> "http://10.0.2.2:1234/v1/chat/completions"
-            else -> "https://api.openai.com/v1/chat/completions"
+    private fun getOpenAiBaseUrl(): String = com.example.domain.models.AiProvider.fromString(provider).chatCompletionsUrl
+
+    private suspend fun sendAnthropicRequest(
+        cleanKey: String,
+        prompt: String,
+        sysPrompt: String?,
+        maxTokens: Int?
+    ): String = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val targetModel = model.ifBlank { com.example.domain.models.AiProvider.ANTHROPIC_CLAUDE.defaultModel }
+        val payload = org.json.JSONObject().apply {
+            put("model", targetModel)
+            put("max_tokens", maxTokens ?: 4096)
+            put("temperature", temperature.toDouble())
+            if (!sysPrompt.isNullOrBlank()) put("system", sysPrompt)
+            put("messages", org.json.JSONArray().put(
+                org.json.JSONObject().put("role", "user").put("content", prompt)
+            ))
         }
+        val req = okhttp3.Request.Builder()
+            .url(com.example.domain.models.AiProvider.ANTHROPIC_CLAUDE.chatCompletionsUrl)
+            .header("x-api-key", cleanKey)
+            .header("anthropic-version", "2023-06-01")
+            .header("content-type", "application/json")
+            .post(okhttp3.RequestBody.create(okhttp3.MediaType.get("application/json"), payload.toString()))
+            .build()
+        okhttp3.OkHttpClient.Builder()
+            .connectTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(120, java.util.concurrent.TimeUnit.SECONDS)
+            .build()
+            .newCall(req).execute().use { res ->
+                val body = res.body?.string().orEmpty()
+                if (!res.isSuccessful) throw Exception("Anthropic API Error ${res.code}: $body")
+                val content = org.json.JSONObject(body).optJSONArray("content")
+                content?.optJSONObject(0)?.optString("text") ?: ""
+            }
     }
 }
