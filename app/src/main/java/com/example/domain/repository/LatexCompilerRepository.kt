@@ -21,8 +21,8 @@ class LatexCompilerRepository(private val context: Context) {
         val detailsText = project.description.ifBlank { "Comprehensive Study Notes" }
         
         return """
-        \documentclass[letterpaper]{article}
-        \usepackage[margin=1in]{geometry}
+        \documentclass[11pt,a4paper]{article}
+        \usepackage[a4paper, margin=0.75in]{geometry}
         \usepackage{xcolor}
         \usepackage{amsmath}
         \usepackage{amsfonts}
