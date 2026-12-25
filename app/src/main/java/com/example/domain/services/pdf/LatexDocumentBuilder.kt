@@ -100,6 +100,18 @@ object LatexDocumentBuilder {
             "title={\\textbf{$1}}"
         )
 
+        // Fix invalid xcolor typo like colback=blue!5frame -> colback=blue!5
+        text = text.replace(
+            Regex("""(colback|colframe)=([a-zA-Z]+!\d+)frame\b"""),
+            "$1=$2"
+        )
+
+        // Restore missing backslash on bare textbf{...} / textit{...}
+        text = text.replace(
+            Regex("""(?<!\\)\b(textbf|textit|textenglish)\{"""),
+            "\\$1{"
+        )
+
         // Fix missing \end{...} for the most frequent environments
         val trackedEnvs = listOf("tcolorbox", "rectbox", "formulaBox", "exampleBox", "tipBox", "definitionBox", "itemize", "enumerate", "align*", "align", "equation*", "equation", "tabular", "tikzpicture")
         for (env in trackedEnvs) {
@@ -164,6 +176,12 @@ object LatexDocumentBuilder {
 \definecolor{SoftAmberBg}{HTML}{FFFBEB}
 \definecolor{SoftIndigoBg}{HTML}{EEF2FF}
 \definecolor{BorderGray}{HTML}{CBD5E1}
+\definecolor{severe}{HTML}{DC2626}
+\definecolor{cobalt}{HTML}{1D4ED8}
+\definecolor{emerald}{HTML}{059669}
+\definecolor{crimson}{HTML}{B91C1C}
+\definecolor{navy}{HTML}{1E3A5F}
+\definecolor{slate}{HTML}{475569}
 
 % Fonts & Bengali Support (Termux XeLaTeX)
 \usepackage{fontspec}
