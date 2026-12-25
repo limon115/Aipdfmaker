@@ -1,9 +1,8 @@
 package com.example.ui.screens.processing
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -33,8 +32,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.work.WorkInfo
 import com.example.ui.components.glass.GlassBackground
 import com.example.ui.components.glass.GlassCard
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,10 +57,7 @@ fun ProcessingScreen(
     val isFailed = state.workState == WorkInfo.State.FAILED
     val isSucceeded = state.workState == WorkInfo.State.SUCCEEDED
 
-    val progressTarget = when {
-        isSucceeded -> 1f
-        else -> (state.percentage.coerceIn(0, 100)) / 100f
-    }
+    val progressTarget = if (isSucceeded) 1f else (state.percentage.coerceIn(0, 100)) / 100f
     val progressAnim = animateFloatAsState(
         targetValue = progressTarget,
         animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
@@ -74,20 +68,6 @@ fun ProcessingScreen(
         isFailed -> MaterialTheme.colorScheme.error
         isSucceeded -> Color(0xFF10B981)
         else -> MaterialTheme.colorScheme.primary
-    }
-
-    val displayedChecklist = state.checklist else {
-            fallbackSteps.mapIndexed { idx, title ->
-                val stepState = when {
-                    isSucceeded -> StepState.COMPLETED
-                    isFailed && idx == statusIndex -> StepState.FAILED
-                    idx < statusIndex -> StepState.COMPLETED
-                    idx == statusIndex -> StepState.IN_PROGRESS
-                    else -> StepState.PENDING
-                }
-                ChecklistItem(title, stepState)
-            }
-        }
     }
 
     val ringCaption = when {
@@ -137,7 +117,6 @@ fun ProcessingScreen(
 
                 Spacer(modifier = Modifier.weight(1f))
 
-                // Single clean circular progress ring
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier.size(216.dp)
@@ -176,7 +155,6 @@ fun ProcessingScreen(
 
                 Spacer(modifier = Modifier.height(32.dp))
 
-                // Frosted Glass Step Checklist Card
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier
@@ -184,7 +162,7 @@ fun ProcessingScreen(
                             .padding(horizontal = 20.dp, vertical = 18.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        displayedChecklist.forEach { item ->
+                        state.checklist.forEach { item ->
                             ChecklistRow(item = item)
                         }
                     }
