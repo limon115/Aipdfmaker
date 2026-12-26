@@ -56,6 +56,7 @@ class AiSettingsDataStore(private val context: Context) {
         val PROMPT_NOTE_GENERATION_HSC = stringPreferencesKey("prompt_note_generation_hsc")
         val PROMPT_BLUEPRINT = stringPreferencesKey("prompt_blueprint")
         val PDF_ENGINE = stringPreferencesKey("pdf_engine")
+        val TYPST_PRIMARY_FONT = stringPreferencesKey("typst_primary_font")
         val PROMPT_LATEX_DEBUGGER = stringPreferencesKey("prompt_latex_debugger")
     }
 
@@ -98,6 +99,7 @@ class AiSettingsDataStore(private val context: Context) {
                 promptNoteGenerationHsc = preferences[PROMPT_NOTE_GENERATION_HSC]?.ifBlank { null } ?: com.example.domain.models.DefaultPrompts.DEFAULT_NOTE_GENERATION_HSC_PROMPT,
                 promptBlueprint = preferences[PROMPT_BLUEPRINT]?.ifBlank { null } ?: com.example.domain.models.DefaultPrompts.DEFAULT_BLUEPRINT_PROMPT,
                 pdfEngine = com.example.domain.models.PdfEngine.fromString(preferences[PDF_ENGINE]),
+                typstPrimaryFont = preferences[TYPST_PRIMARY_FONT] ?: "",
                 promptLatexDebugger = preferences[PROMPT_LATEX_DEBUGGER]?.ifBlank { null } ?: com.example.domain.models.DefaultPrompts.DEFAULT_LATEX_DEBUGGER_PROMPT
             )
         }
@@ -222,6 +224,10 @@ class AiSettingsDataStore(private val context: Context) {
         context.dataStore.edit { it[PDF_ENGINE] = engine.name }
     }
 
+    suspend fun updateTypstPrimaryFont(familyName: String) {
+        context.dataStore.edit { it[TYPST_PRIMARY_FONT] = familyName }
+    }
+
     suspend fun updatePromptLatexDebugger(prompt: String) {
         context.dataStore.edit { it[PROMPT_LATEX_DEBUGGER] = prompt }
     }
@@ -275,6 +281,7 @@ data class AiSettings(
     val promptNoteGenerationHsc: String = com.example.domain.models.DefaultPrompts.DEFAULT_NOTE_GENERATION_HSC_PROMPT,
     val promptBlueprint: String = com.example.domain.models.DefaultPrompts.DEFAULT_BLUEPRINT_PROMPT,
     val pdfEngine: com.example.domain.models.PdfEngine = com.example.domain.models.PdfEngine.XELATEX,
+    val typstPrimaryFont: String = "",
     val promptLatexDebugger: String = com.example.domain.models.DefaultPrompts.DEFAULT_LATEX_DEBUGGER_PROMPT
 ) {
     fun resolveCandidates(

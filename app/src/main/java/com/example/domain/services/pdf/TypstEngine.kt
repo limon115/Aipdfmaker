@@ -1,11 +1,19 @@
 package com.example.domain.services.pdf
 
 import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
 import com.example.utils.AppLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.TimeUnit
+
+data class TypstFontInfo(
+    val fileName: String,
+    val familyName: String,
+    val sizeKb: Long
+)
 
 data class TypstCompileResult(
     val pdfFile: File,
@@ -73,6 +81,113 @@ object TypstEngine {
             AppLogger.e(TAG, "Failed to copy bundled fonts", e)
         }
         return fontDir
+    }
+
+    fun readFontFamilyName(file: File): String {
+        val fallback = file.nameWithoutExtension.replace("-", " ").replace("_", " ").trim()
+        return runCatching {
+            val data = file.readBytes()
+            if (data.size < 12) return fallback
+            fun u16(off: Int): Int = ((data[off].toInt() and 0xFF) shl 8) or (data[off + 1].toInt() and 0xFF)
+            fun u32(off: Int): Long = ((data[off].toLong() and 0xFF) shl 24) or
+                ((data[off + 1].toLong() and 0xFF) shl 16) or
+                ((data[off + 2].toLong() and 0xFF) shl 8) or
+                (data[off + 3].toLong() and 0xFF)
+            val numTables = u16(4)
+            var nameOffset = -1
+            for (i in 0 until numTables) {
+                val rec = 12 + i * 16
+                if (rec + 16 > data.size) break
+                val tag = String(data, rec, 4, Charsets.US_ASCII)
+                if (tag == "name") {
+                    nameOffset = u32(rec + 8).toInt()
+                    break
+                }
+            }
+            if (nameOffset < 0 || nameOffset + 6 > data.size) return fallback
+            val count = u16(nameOffset + 2)
+            val storageOffset = nameOffset + u16(nameOffset + 4)
+            var preferred: String? = null
+            var basic: String? = null
+            for (i in 0 until count) {
+                val rec = nameOffset + 6 + i * 12
+                if (rec + 12 > data.size) break
+                val plat = u16(rec)
+                val nid = u16(rec + 6)
+                val len = u16(rec + 8)
+                val off = u16(rec + 10)
+                if (nid == 16 || nid == 1) {
+                    val start = storageOffset + off
+                    if (start >= 0 && start + len <= data.size) {
+                        val decoded = if (plat == 0 || plat == 3) {
+                            String(data, start, len, Charsets.UTF_16BE)
+                        } else {
+                            String(data, start, len, Charsets.ISO_8859_1)
+                        }.trim()
+                        if (decoded.isNotEmpty()) {
+                            if (nid == 16) preferred = decoded
+                            else if (basic == null) basic = decoded
+                        }
+                    }
+                }
+            }
+            preferred ?: basic ?: fallback
+        }.getOrDefault(fallback)
+    }
+
+    fun listAvailableFonts(context: Context): List<TypstFontInfo> {
+        val fontDir = ensureFonts(context)
+        return fontDir.listFiles()
+            ?.filter { it.isFile && isValidFontFile(it) }
+            ?.sortedBy { it.name.lowercase() }
+            ?.map { f ->
+                TypstFontInfo(
+                    fileName = f.name,
+                    familyName = readFontFamilyName(f),
+                    sizeKb = (f.length() / 1024L).coerceAtLeast(1L)
+                )
+            }
+            ?: emptyList()
+    }
+
+    fun importCustomFont(context: Context, uri: Uri): Result<TypstFontInfo> = runCatching {
+        val fontDir = ensureFonts(context)
+        var rawName = "custom_font_${System.currentTimeMillis()}.ttf"
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) {
+                val idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (idx >= 0) {
+                    val n = c.getString(idx)
+                    if (!n.isNullOrBlank()) rawName = n
+                }
+            }
+        }
+        val safeName = rawName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val finalName = if (safeName.endsWith(".ttf", true) || safeName.endsWith(".otf", true) || safeName.endsWith(".ttc", true)) {
+            safeName
+        } else {
+            "$safeName.ttf"
+        }
+        val target = File(fontDir, finalName)
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            target.outputStream().use { output -> input.copyTo(output) }
+        } ?: throw IllegalStateException("Unable to read selected font file.")
+
+        if (!isValidFontFile(target)) {
+            target.delete()
+            throw IllegalArgumentException("Invalid font file (must be a real .ttf, .otf, or .ttc font).")
+        }
+        TypstFontInfo(
+            fileName = target.name,
+            familyName = readFontFamilyName(target),
+            sizeKb = (target.length() / 1024L).coerceAtLeast(1L)
+        )
+    }
+
+    fun deleteFont(context: Context, fileName: String): Boolean {
+        val fontDir = File(context.filesDir, "fonts")
+        val target = File(fontDir, fileName)
+        return target.exists() && target.delete()
     }
 
     suspend fun compile(

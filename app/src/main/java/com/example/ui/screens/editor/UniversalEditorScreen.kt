@@ -28,7 +28,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.example.domain.services.pdf.TermuxXeLaTeXBridge
 import com.example.domain.services.pdf.TypstDocumentBuilder
+import com.example.data.datastore.AiSettingsDataStore
 import com.example.domain.services.pdf.TypstEngine
+import kotlinx.coroutines.flow.first
 import com.example.ui.components.LatexCodeEditor
 import com.example.ui.components.glass.GlassCard
 import kotlinx.coroutines.Dispatchers
@@ -390,7 +392,8 @@ fun UniversalEditorScreen(
                             val dir = File(context.getExternalFilesDir(null) ?: context.filesDir, "universal_editor").apply { mkdirs() }
                             if (target == EditorMode.TYPST) {
                                 val content = if (wrapTemplate && !raw.contains("#set page(")) {
-                                    TypstDocumentBuilder.buildDocument("Universal Editor", raw)
+                                    val primaryFont = AiSettingsDataStore(context).aiSettingsFlow.first().typstPrimaryFont
+                                    TypstDocumentBuilder.buildDocument("Universal Editor", raw, primaryFont)
                                 } else {
                                     raw
                                 }

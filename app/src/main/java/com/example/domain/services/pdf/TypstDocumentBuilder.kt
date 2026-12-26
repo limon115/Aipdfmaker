@@ -96,7 +96,14 @@ object TypstDocumentBuilder {
         return rebuilt.joinToString("\n")
     }
 
-    fun buildDocument(projectName: String, bodyContent: String): String {
+    fun buildDocument(projectName: String, bodyContent: String, primaryFont: String = ""): String {
+        val defaultFonts = listOf("Noto Serif Bengali", "Hind Siliguri", "Kalpurush", "Noto Sans Bengali", "Baskervville")
+        val fontStack = if (primaryFont.isNotBlank()) {
+            (listOf(primaryFont.trim()) + defaultFonts).distinct()
+        } else {
+            defaultFonts
+        }
+        val fontTuple = fontStack.joinToString(", ") { "\"${escapeString(it)}\"" }
         val safeTitle = escapeString(projectName.ifBlank { "Study Notes" })
         val cleanBody = sanitizeFragment(bodyContent)
 
@@ -132,7 +139,7 @@ object TypstDocumentBuilder {
 )
 
 #set text(
-  font: ("Noto Serif Bengali", "Hind Siliguri", "Kalpurush", "Noto Sans Bengali", "Baskervville"),
+  font: ($fontTuple),
   size: 11pt,
   lang: "bn",
   fill: rgb("#0F172A")
