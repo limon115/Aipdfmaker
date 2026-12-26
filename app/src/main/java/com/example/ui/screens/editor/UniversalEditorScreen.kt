@@ -42,17 +42,17 @@ private enum class EditorMode(val label: String) {
     LATEX("LaTeX")
 }
 
-private const val SAMPLE_TYPST = """= ভেক্টর পরিচিতি (Vector Intro)
+private val SAMPLE_TYPST = """= ভেক্টর পরিচিতি (Vector Intro)
 
 *ভেক্টর রাশি:* যে সকল রাশির মান এবং দিক উভয়ই আছে তাকে ভেক্টর রাশি বলে।
 
 #defbox(title: "সূত্র")[
-  $ arrow(R) = sqrt(P^2 + Q^2 + 2 P Q cos theta) $
+  <<D>> arrow(R) = sqrt(P^2 + Q^2 + 2 P Q cos theta) <<D>>
 ]
 
 #example(title: "উদাহরণ")[
-  $P = 3$, $Q = 4$ এবং $theta = 90 degree$ হলে লব্ধি $R = sqrt(3^2 + 4^2) = 5$।
-]"""
+  <<D>>P = 3<<D>>, <<D>>Q = 4<<D>> এবং <<D>>theta = 90 degree<<D>> হলে লব্ধি <<D>>R = sqrt(3^2 + 4^2) = 5<<D>>।
+]""".replace("<<D>>", "$")
 
 private const val SAMPLE_LATEX = """\documentclass[11pt,a4paper]{article}
 \usepackage[a4paper,margin=1in]{geometry}

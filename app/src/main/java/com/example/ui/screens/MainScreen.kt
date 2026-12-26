@@ -302,7 +302,7 @@ fun MainScreen() {
                         shape = RoundedCornerShape(16.dp)
                     ) {
                         androidx.compose.foundation.layout.Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(androidx.compose.material.icons.Icons.Default.Code, contentDescription = "Universal Editor", tint = MaterialTheme.colorScheme.primary)
+                            Icon(androidx.compose.material.icons.Icons.Default.Edit, contentDescription = "Universal Editor", tint = MaterialTheme.colorScheme.primary)
                             androidx.compose.foundation.layout.Spacer(Modifier.width(16.dp))
                             Column {
                                 Text("Universal Editor", style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
