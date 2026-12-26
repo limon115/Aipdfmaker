@@ -144,6 +144,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                         input.copyTo(output)
                     }
                 }
+                // Also copy into filesDir/fonts/ so Typst automatically loads custom fonts
+                val typstFontDir = java.io.File(context.filesDir, "fonts").apply { mkdirs() }
+                val customTypstFont = java.io.File(typstFontDir, "custom_user_font.ttf")
+                fontFile.copyTo(customTypstFont, overwrite = true)
                 dataStore.updateCustomFontPath(fontFile.absolutePath)
             } catch (e: Exception) {
                 e.printStackTrace()

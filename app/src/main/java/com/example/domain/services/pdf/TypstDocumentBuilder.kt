@@ -132,7 +132,7 @@ object TypstDocumentBuilder {
 )
 
 #set text(
-  font: ("Kalpurush", "Baskervville"),
+  font: ("Noto Serif Bengali", "Hind Siliguri", "Kalpurush", "Noto Sans Bengali", "Baskervville"),
   size: 11pt,
   lang: "bn",
   fill: rgb("#0F172A")

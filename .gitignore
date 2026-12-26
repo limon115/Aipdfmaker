@@ -18,3 +18,7 @@ local.properties
 /attachments/
 *.jks
 app/src/main/jniLibs/arm64-v8a/libtypst.so
+app/src/main/assets/fonts/NotoSerifBengali-*.ttf
+app/src/main/assets/fonts/NotoSansBengali-*.ttf
+app/src/main/assets/fonts/HindSiliguri-*.ttf
+app/src/main/assets/fonts/Baskervville.ttf

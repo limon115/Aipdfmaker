@@ -31,18 +31,42 @@ object TypstEngine {
      * Copies bundled fonts from assets/fonts/ to filesDir/fonts/ once so Typst
      * can load Kalpurush (Bengali) and Baskervville (English) offline.
      */
+    private fun isValidFontFile(file: File): Boolean {
+        if (!file.exists() || file.length() < 1024L) return false
+        return runCatching {
+            val hdr = ByteArray(4)
+            file.inputStream().use { if (it.read(hdr) != 4) return false }
+            val isTtf = hdr[0] == 0x00.toByte() && hdr[1] == 0x01.toByte() && hdr[2] == 0x00.toByte() && hdr[3] == 0x00.toByte()
+            val sig = String(hdr, Charsets.US_ASCII)
+            isTtf || sig == "OTTO" || sig == "true" || sig == "ttcf"
+        }.getOrDefault(false)
+    }
+
     fun ensureFonts(context: Context): File {
         val fontDir = File(context.filesDir, "fonts").apply { mkdirs() }
         val assetManager = context.assets
         runCatching {
+            // Remove any previously copied corrupt font files (e.g., HTML saved as .ttf)
+            fontDir.listFiles()?.forEach { f ->
+                if (!isValidFontFile(f)) {
+                    AppLogger.w(TAG, "Removing invalid font file: ${f.name}")
+                    f.delete()
+                }
+            }
             val fontFiles = assetManager.list("fonts") ?: emptyArray()
             for (name in fontFiles) {
+                if (!name.endsWith(".ttf", true) && !name.endsWith(".otf", true) && !name.endsWith(".ttc", true)) continue
                 val outFile = File(fontDir, name)
-                if (!outFile.exists() || outFile.length() == 0L) {
+                if (!isValidFontFile(outFile)) {
                     assetManager.open("fonts/$name").use { input ->
                         outFile.outputStream().use { output -> input.copyTo(output) }
                     }
-                    AppLogger.i(TAG, "Copied bundled font: $name (${outFile.length()} bytes)")
+                    if (!isValidFontFile(outFile)) {
+                        AppLogger.w(TAG, "Skipped invalid bundled font: $name")
+                        outFile.delete()
+                    } else {
+                        AppLogger.i(TAG, "Copied bundled font: $name (${outFile.length()} bytes)")
+                    }
                 }
             }
         }.onFailure { e ->

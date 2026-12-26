@@ -31,6 +31,15 @@ jobs:
           cp /tmp/typst-aarch64-unknown-linux-musl/typst app/src/main/jniLibs/arm64-v8a/libtypst.so
           chmod +x app/src/main/jniLibs/arm64-v8a/libtypst.so
           ls -lh app/src/main/jniLibs/arm64-v8a/libtypst.so
+      - name: Download Bundled Bengali & English Fallback Fonts
+        run: |
+          mkdir -p app/src/main/assets/fonts
+          curl -fsSL "https://github.com/google/fonts/raw/main/ofl/notoserifbengali/NotoSerifBengali%5Bwdth%2Cwght%5D.ttf" -o app/src/main/assets/fonts/NotoSerifBengali-Variable.ttf || true
+          curl -fsSL "https://github.com/google/fonts/raw/main/ofl/notosansbengali/NotoSansBengali%5Bwdth%2Cwght%5D.ttf" -o app/src/main/assets/fonts/NotoSansBengali-Variable.ttf || true
+          curl -fsSL "https://github.com/google/fonts/raw/main/ofl/hindsiliguri/HindSiliguri-Regular.ttf" -o app/src/main/assets/fonts/HindSiliguri-Regular.ttf || true
+          curl -fsSL "https://github.com/google/fonts/raw/main/ofl/hindsiliguri/HindSiliguri-Bold.ttf" -o app/src/main/assets/fonts/HindSiliguri-Bold.ttf || true
+          curl -fsSL "https://github.com/google/fonts/raw/main/ofl/baskervville/Baskervville%5Bwght%5D.ttf" -o app/src/main/assets/fonts/Baskervville.ttf || true
+          ls -lh app/src/main/assets/fonts/
       - name: Build Release APK
         env:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
