@@ -2,6 +2,10 @@ package com.example.ui.screens.editor
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -151,6 +155,41 @@ fun UniversalEditorScreen(
     var lastDurationMs by remember { mutableStateOf<Long?>(null) }
     var lastEngineUsed by remember { mutableStateOf<EditorMode?>(null) }
 
+    val openFileLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                val loaded = withContext(Dispatchers.IO) {
+                    runCatching {
+                        var name = "file"
+                        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                            if (c.moveToFirst()) {
+                                val idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                                if (idx >= 0) name = c.getString(idx) ?: name
+                            }
+                        }
+                        val text = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                            ?: throw IllegalStateException("Could not read selected file.")
+                        name to text
+                    }
+                }
+                loaded.onSuccess { (name, text) ->
+                    codeValue = TextFieldValue(text)
+                    errorMessage = null
+                    editorMode = when {
+                        name.endsWith(".typ", ignoreCase = true) -> EditorMode.TYPST
+                        name.endsWith(".tex", ignoreCase = true) -> EditorMode.LATEX
+                        else -> EditorMode.AUTO
+                    }
+                    Toast.makeText(context, "Loaded: $name", Toast.LENGTH_SHORT).show()
+                }.onFailure { err ->
+                    Toast.makeText(context, err.message ?: "Failed to open file", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
     val resolvedEngine = remember(editorMode, codeValue.text) {
         detectEngine(editorMode, codeValue.text)
     }
@@ -222,6 +261,10 @@ fun UniversalEditorScreen(
                         label = { Text(mode.label) }
                     )
                 }
+                AssistChip(
+                    onClick = { openFileLauncher.launch("*/*") },
+                    label = { Text("Open File") }
+                )
                 AssistChip(
                     onClick = {
                         editorMode = EditorMode.TYPST
