@@ -255,6 +255,11 @@ fun MainScreen() {
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
+            composable("universal_editor") {
+                com.example.ui.screens.editor.UniversalEditorScreen(
+                    onBack = { navController.popBackStack() }
+                )
+            }
             composable("latex_debugger") {
                 com.example.ui.screens.debugger.LatexDebuggerScreen(
                     onNavigateBack = { navController.popBackStack() },
@@ -291,6 +296,22 @@ fun MainScreen() {
                         TermuxControlCard()
                     androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp))
                     
+                    com.example.ui.components.glass.GlassCard(
+                        onClick = { navController.navigate("universal_editor") },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        androidx.compose.foundation.layout.Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(androidx.compose.material.icons.Icons.Default.Code, contentDescription = "Universal Editor", tint = MaterialTheme.colorScheme.primary)
+                            androidx.compose.foundation.layout.Spacer(Modifier.width(16.dp))
+                            Column {
+                                Text("Universal Editor", style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                                Text("Paste or write Typst & LaTeX code and compile to PDF.", style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp))
+
                     com.example.ui.components.glass.GlassCard(
                         onClick = { navController.navigate(BottomNavItem.Chat.route) },
                         modifier = Modifier.fillMaxWidth(),
